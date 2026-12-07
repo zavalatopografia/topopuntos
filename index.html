@@ -1,0 +1,1324 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bajada de Puntos</title>
+<meta name="description" content="Lee el archivo de coordenadas de cualquier estación total y conviértelo en lista, croquis, CSV o DXF.">
+<meta name="theme-color" content="#0E2747">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+/* Tipos de letra incluidos en la app (carpeta fonts/, licencia SIL OFL 1.1): no dependen de internet */
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:100 700;font-stretch:100%;font-display:swap;src:url(fonts/ibm-plex-sans-variable.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-mono-400.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-mono-500.woff2) format("woff2")}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+/* Layout: herramienta de campo — barra de importación arriba, croquis y libreta lado a lado en escritorio, apilados en el celular.
+   Colores de Zavala Topografía, discretos: base gris azulado, croquis azul marino, las cosas en azul y el naranja
+   al pasar el cursor o al seleccionar (--hot), y el triángulo naranja ▲ (vértice) como detalle chico. */
+:root{
+  --bg:#EEF0F2; --surface:#FFFFFF; --sunk:#F6F7F8; --ink:#16202C; --muted:#5A6573; --line:#D3D8DE;
+  --accent:#1A3D6B; --accent-ink:#FFFFFF; --accent-soft:#E3ECF8; --accent-text:#1A3D6B; --mark:#1A3D6B; --danger:#C0263A;
+  --hot:#C24E0C; --hot-ink:#FFFFFF; --hot-soft:#FDEBDD;
+  /* croquis: siempre fondo negro, como el espacio de dibujo de AutoCAD (igual en modo claro y oscuro) */
+  --plot-bg:#000000; --plot-line:#1C232B; --plot-ink:#E8EDF3; --plot-muted:#8A949F; --plot-azul:#7FB0F0;
+  --res:#1A3D6B; --res-soft:#E8F0FE; --res-strong:#0E2747; --res-line:#C3D3EA;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E1319; --surface:#151C25; --sunk:#111821; --ink:#E8EDF3; --muted:#97A3B1; --line:#27313D;
+  --accent:#2F6DB5; --accent-ink:#FFFFFF; --accent-soft:#1C3F6E; --accent-text:#7FB0F0; --mark:#7FB0F0; --danger:#F07380;
+  --hot:#F26A1B; --hot-ink:#FFFFFF; --hot-soft:#3A2618;
+  --res:#7FB0F0; --res-soft:#15243A; --res-strong:#C9DCF7; --res-line:#28436A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1319; --surface:#151C25; --sunk:#111821; --ink:#E8EDF3; --muted:#97A3B1; --line:#27313D;
+  --accent:#2F6DB5; --accent-ink:#FFFFFF; --accent-soft:#1C3F6E; --accent-text:#7FB0F0; --mark:#7FB0F0; --danger:#F07380;
+  --hot:#F26A1B; --hot-ink:#FFFFFF; --hot-soft:#3A2618;
+  --res:#7FB0F0; --res-soft:#15243A; --res-strong:#C9DCF7; --res-line:#28436A; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:.9375rem;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 40px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+/* En pantallas de PC la app ocupa toda la ventana (con márgenes chicos) y las letras crecen un poco */
+@media (min-width:1000px){.wrap{max-width:none}}
+@media (min-width:1500px){html{font-size:17px}}
+@media (min-width:1900px){html{font-size:18px}}
+header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:700;font-size:2.3rem;line-height:1;margin:0;letter-spacing:.01em;text-wrap:balance}
+h1 span{color:var(--accent-text)}
+.sub{margin:4px 0 0;color:var(--muted);max-width:60ch}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+/* el triángulo naranja (vértice) antes de los títulos chicos, como en zavalatopografia.com.mx */
+header.top .eyebrow::before,.calc-grupo h3::before{content:"";display:inline-block;width:.7em;height:.62em;margin-right:.5em;
+  background:var(--hot);clip-path:polygon(50% 0,100% 100%,0 100%);vertical-align:.02em}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.import{padding:14px;display:flex;flex-direction:column;gap:12px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:500 .95rem var(--body);border-radius:8px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);
+  padding:10px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+button:hover,.btn:hover{border-color:var(--hot)}  /* las letras no cambian de color */
+button:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.primary:hover{background:var(--hot);border-color:var(--hot);color:var(--hot-ink)}
+.btn{position:relative;overflow:hidden}
+.btn input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:200px}
+.drop{border:1.5px dashed var(--line);border-radius:8px;padding:10px 12px;color:var(--muted);font-size:.88rem}
+.drop.over{border-color:var(--hot);background:var(--hot-soft);color:var(--ink)}
+textarea{width:100%;min-height:120px;font:13px/1.4 var(--mono);background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+
+.status{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:.9rem}
+.chip{font-family:var(--mono);font-size:.78rem;padding:3px 8px;border-radius:999px;background:var(--accent-soft);color:var(--ink);border:1px solid var(--line)}
+.chip.warn{background:transparent;border-color:var(--danger);color:var(--danger)}
+select,input[type=search]{font:inherit;font-size:.9rem;background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px}
+label.inline{display:inline-flex;align-items:center;gap:6px;color:var(--muted);flex-wrap:wrap;min-width:0;max-width:100%}
+label.inline select{max-width:100%;min-width:0}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stat{background:var(--surface);padding:10px 12px;min-width:0}
+.stat b{display:block;font-family:var(--mono);font-weight:500;font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+.main{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:900px){.main{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.sec-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}
+.sec-head h2{font-family:var(--display);font-size:1.35rem;margin:0;font-weight:700;letter-spacing:.02em}
+.sketch{position:relative;min-width:0}
+svg#plot{display:block;width:100%;height:auto;max-width:100%;background:var(--plot-bg);border-radius:0 0 10px 10px;touch-action:manipulation}
+#plot .grid{stroke:var(--plot-line);stroke-width:1}
+#plot .pt{fill:var(--plot-bg);stroke:var(--plot-ink);stroke-width:2;cursor:pointer}
+#plot .pt.sel{fill:var(--hot);stroke:#FFFFFF}
+#plot .pt-aro{fill:none;stroke:var(--hot);stroke-width:2;pointer-events:none}
+#plot .linea-cod{fill:none;stroke:var(--hot);stroke-width:2;stroke-linejoin:round}
+#plot .dib{fill:none;stroke:#C9D1DB;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+#plot .pt.vtx{stroke-width:1.5}
+@media (pointer:fine){svg#plot{cursor:grab}svg#plot.moviendo{cursor:grabbing}}
+.lineas-ajustes{padding:10px 14px;border-top:1px solid var(--line)}
+.lineas-ajustes summary{cursor:pointer;font-weight:600}
+.lineas-lista{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px}
+.lineas-lista label{display:inline-flex;gap:6px;align-items:center}
+.lineas-lista small{color:var(--muted)}
+.tr-res{font-family:var(--mono);font-size:.85rem;white-space:nowrap}
+.tr-res.alto{color:var(--danger);font-weight:600}
+.registro td select{min-width:140px}
+#plot .lbl{fill:var(--plot-ink);font:12px var(--mono);paint-order:stroke;stroke:var(--plot-bg);stroke-width:3px}
+#plot .lbl.sel{font-weight:600}
+#plot .poly{fill:var(--plot-azul);fill-opacity:.14;stroke:var(--plot-azul);stroke-width:2}
+#plot .ui{fill:var(--plot-muted);font:11px var(--mono)}
+#plot .uistroke{stroke:var(--plot-muted);stroke-width:2;fill:none}
+#plot .northfill{fill:var(--plot-ink)}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+
+.list{min-width:0;display:flex;flex-direction:column}
+.tablebox{overflow:auto;max-height:560px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface);font:600 .72rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);z-index:1}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+td.pid{font-family:var(--mono);font-weight:500}
+tr.sel td{background:var(--hot-soft)}
+tbody tr{cursor:pointer}
+td input{font:inherit;width:100%;min-width:120px;background:transparent;border:1px solid transparent;border-radius:6px;padding:4px 6px;color:var(--ink)}
+td input:hover{border-color:var(--line)}
+td input:focus{border-color:var(--mark);background:var(--surface);outline:none}
+/* Teléfono: cada punto de la libreta como tarjeta (número, descripción y quitar; abajo N, E y Z), para verlo todo sin
+   recorrer de lado. Botones de arriba parejos. */
+@media (max-width:600px){
+  .panel.list thead{display:none}
+  .panel.list tbody tr[data-i]{display:grid;grid-template-columns:minmax(2em,auto) repeat(4,minmax(0,1fr)) auto;grid-template-areas:"pid desc desc desc desc del" "n n e e z z";
+    gap:2px 10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .panel.list tbody tr[data-i] td{border:0;padding:0;background:none}
+  .panel.list tbody tr.sel{background:var(--hot-soft)}
+  .panel.list td.pid{grid-area:pid;font-size:.95rem}
+  .panel.list tr[data-i] td:nth-child(5){grid-area:desc}
+  .panel.list tr[data-i] td:nth-child(6){grid-area:del}
+  .panel.list tr[data-i] td:nth-child(2){grid-area:n}
+  .panel.list tr[data-i] td:nth-child(3){grid-area:e}
+  .panel.list tr[data-i] td:nth-child(4){grid-area:z}
+  .panel.list td.num{text-align:left;font-size:.8rem;white-space:nowrap}
+  .panel.list tr[data-i] td:nth-child(3){text-align:center}
+  .panel.list tr[data-i] td:nth-child(4){text-align:right}
+  .panel.list td.num::before{color:var(--muted);margin-right:4px}
+  .panel.list tr[data-i] td:nth-child(2)::before{content:"N"}
+  .panel.list tr[data-i] td:nth-child(3)::before{content:"E"}
+  .panel.list tr[data-i] td:nth-child(4)::before{content:"Z"}
+  .panel.list td input{min-width:0}
+  .panel.list .sec-head #q{flex:1 1 100%;width:100%}
+  .panel.import .actions{display:grid;grid-template-columns:1fr 1fr}
+  .panel.import .actions>.primary{grid-column:1/-1}
+  .panel.import .actions>*{justify-content:center;margin:0}
+  .panel.import .actions>#terminarEjemploBtn[hidden]{display:none}
+  .panel.export .sec-head{flex-direction:column;align-items:stretch;gap:10px}
+  .panel.export .sec-head label.inline{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center}
+  .panel.export .sec-head label.inline select,.panel.export .sec-head label.inline input{width:100%}
+  .panel.export .actions{display:grid;grid-template-columns:1fr 1fr}
+  .panel.export .actions>.primary{grid-column:1/-1}
+  .panel.export .actions>*{justify-content:center;text-align:center}
+}
+.del{min-height:32px;padding:4px 9px;background:transparent;color:var(--muted);border-color:transparent}
+.del:hover{color:var(--danger);border-color:var(--danger)}
+
+.export{padding:14px;display:flex;flex-direction:column;gap:10px}
+.export p{margin:0;color:var(--muted);font-size:.88rem;max-width:70ch}
+details{padding:12px 14px}
+details summary{cursor:pointer;font-weight:600}
+details ul{margin:8px 0 0;padding-left:18px;color:var(--muted);max-width:75ch}
+details li{margin:4px 0}
+code{font-family:var(--mono);font-size:.85em}
+.live .livebody{padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.chip.ok{background:transparent;border-color:var(--mark);color:var(--mark)}
+#btList{display:flex;flex-direction:column;gap:8px}
+.dev{justify-content:space-between;width:100%;text-align:left}
+.dev span{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+.hint{margin:0;color:var(--muted);font-size:.88rem;max-width:70ch}
+.lastpt{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--sunk);display:flex;flex-direction:column;gap:2px;font-family:var(--mono);font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.lastpt b{font-family:var(--display);font-size:2rem;line-height:1.05}
+@media (prefers-reduced-motion:no-preference){.lastpt.flash{animation:flash .9s ease-out}@keyframes flash{from{background:var(--hot-soft);border-color:var(--hot)}}}
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
+.setup label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);min-width:0}
+.setup input,.setup select{font:inherit;font-size:.95rem;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;width:100%}
+.setup input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;accent-color:var(--accent)}
+.setup label.inline{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px;font-size:.88rem;align-self:end;padding-bottom:10px}
+.live details{padding:0}
+.live details summary{padding:4px 0}
+/* Cálculos */
+.calc .tabs{display:flex;gap:6px;flex-wrap:wrap}
+.calc [role=tab]{min-height:38px;padding:6px 12px}
+.calc [role=tab][aria-selected=true]{background:var(--hot);border-color:var(--hot);color:var(--hot-ink);font-weight:600}
+.calcbody{padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.calc-pts{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:760px){.calc-pts{grid-template-columns:1fr 1fr}}
+.calc fieldset{border:1px solid var(--line);border-radius:8px;margin:0;padding:10px 12px;min-width:0}
+.calc legend{font-family:var(--display);font-weight:700;font-size:1.1rem;padding:0 4px}
+.calc .setup{margin-top:6px}
+.calc .setup.wide{grid-template-columns:1fr}
+.calc-res{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;background:transparent;border:0;border-radius:0}
+.calc-res .stat{border:1px solid var(--line);border-radius:8px}
+.calc-res .stat.big b{font-size:1.25rem;white-space:nowrap;overflow-wrap:normal}
+.calc-res small{display:block;font-size:.78rem;color:var(--muted)}
+.warn-text{color:var(--danger)}
+.calc fieldset.calc-wide{width:100%}
+.calc-pts>div{display:flex;flex-direction:column;gap:8px;min-width:0}
+@media (min-width:1000px){.calc-pts.tres{grid-template-columns:1fr 1fr 1fr}}
+/* Resultado: recuadro aparte, debajo de los datos, con un tono petróleo tenue de la misma paleta.
+   Discreto: se distingue de los datos sin parecer anuncio. Los valores van juntos en una fila. */
+.resultado{margin-top:4px;border:1px solid var(--res-line);border-left:3px solid var(--res);background:var(--res-soft);border-radius:8px;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.resultado+.resultado{margin-top:10px}
+.res-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.res-titulo{font:600 .74rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--res)}
+.res-head button{min-height:32px;padding:4px 12px;font-size:.85rem}
+.resultado .res-nota{margin:0;font-size:.85rem;color:var(--res-strong)}
+.resultado .res-nota.warn-text{color:var(--danger)}
+.res-fila{display:flex;flex-wrap:wrap;row-gap:8px}
+.res-fila .stat{background:none;border:0;border-right:1px solid var(--res-line);border-radius:0;padding:0 18px 0 0;margin-right:18px;min-width:0}
+.res-fila .stat:last-child{border-right:0;margin-right:0;padding-right:0}
+.res-fila .stat b{font-family:var(--mono);font-weight:500;font-size:1.2rem;color:var(--res-strong);white-space:nowrap}
+.res-fila .stat b small{display:block;font-size:.75rem;color:var(--muted);font-weight:400}
+.res-fila.sec{padding-top:8px;border-top:1px dashed var(--res-line)}
+.res-fila.sec .stat b{font-size:.92rem;color:var(--ink)}
+@media (max-width:520px){.res-fila .stat{border-right:0;margin-right:0;padding-right:0;flex:1 1 calc(50% - 8px);min-width:0}.res-fila .stat.big{flex-basis:100%}.res-fila .stat b{white-space:normal;overflow-wrap:anywhere}}
+.datos-leidos{margin:0;color:var(--muted);font-size:.85rem}
+/* Tutorial con ejemplo */
+.tutorial-btn{margin-left:auto;border-color:var(--mark);color:var(--mark);background:transparent}
+.tut-tapa{position:fixed;inset:0;z-index:40;pointer-events:none}
+.tut-tapa.oscura{background:rgba(6,10,8,.62)}
+.tut-foco{position:fixed;z-index:41;border:2px solid var(--mark);border-radius:10px;box-shadow:0 0 0 9999px rgba(6,10,8,.62);pointer-events:none;transition:all .18s ease-out}
+.tut-tarjeta{position:fixed;z-index:42;width:min(380px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.tut-tarjeta h3{font-family:var(--display);font-size:1.4rem;margin:2px 0 6px}
+.tut-tarjeta p{margin:0;font-size:.92rem;line-height:1.5}
+.tut-paso{font:600 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mark)}
+.tut-botones{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:14px}
+.tut-botones span{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto}
+.tut-botones button{min-height:38px;padding:6px 14px}
+.tut-salir{background:transparent;border-color:transparent;color:var(--muted)}
+.tut-tarea{margin-top:10px!important;padding:8px 10px;border-radius:8px;background:var(--sunk);border:1px dashed var(--line);color:var(--muted);font-size:.88rem}
+.tut-tarea.hecha{border-style:solid;border-color:var(--res-line);background:var(--res-soft);color:var(--res-strong)}
+.tut-pulso{position:fixed;z-index:41;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid var(--hot);border-radius:50%;pointer-events:none;display:none}
+@media (prefers-reduced-motion:no-preference){.tut-pulso{animation:tutPulso 1.1s ease-out infinite}@keyframes tutPulso{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.6);opacity:0}}}
+@media (prefers-reduced-motion:reduce){.tut-foco{transition:none}}
+.zonas-pais{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.88rem;color:var(--muted)}
+.chip-zona{min-height:32px;padding:4px 10px;font-size:.85rem;border-color:var(--res-line)}
+.chip-zona small{color:var(--muted);font-size:.75rem}
+/* Poligonal: registro de campo y planilla */
+.registro{overflow:auto;max-height:420px}
+.registro table{font-size:.88rem}
+.registro td{padding:3px 6px}
+.registro td input{font-family:var(--mono);min-width:90px;border-color:var(--line);background:var(--surface)}
+.registro td.hacia{font-family:var(--mono);color:var(--muted);font-size:.8rem}
+.res-head .actions{gap:6px}
+.planilla{overflow:auto;border:1px solid var(--res-line);border-radius:6px;background:var(--surface);margin-top:4px}
+.planilla table{font-size:.78rem}
+.planilla th{background:var(--surface);padding:6px 7px}
+.planilla td{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;padding:5px 7px}
+.planilla td:nth-child(-n+2){text-align:left}
+.planilla td.coord{color:var(--res-strong);font-weight:600}
+.planilla tr.suma td{border-top:2px solid var(--line);color:var(--muted)}
+.cuadro-tabla th{text-align:center}
+.cuadro-tabla td:nth-child(3),.cuadro-tabla td:nth-child(5){text-align:center}
+.res-con-lateral{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+.res-filas{display:flex;flex-direction:column;gap:8px;min-width:0}
+@media (min-width:760px){.res-con-lateral{grid-template-columns:minmax(0,1fr) 240px}}
+.pol-croquis{margin:0;border:1px solid var(--res-line);border-radius:6px;background:var(--surface);padding:6px}
+.pol-croquis svg{display:block;width:100%;height:auto}
+.pol-croquis figcaption{font-size:.75rem;color:var(--muted);padding:4px 4px 2px}
+.pol-fig{fill:var(--res-soft);stroke:var(--res);stroke-width:2}
+.pol-vx{fill:var(--surface);stroke:var(--res-strong);stroke-width:1.5}
+.pol-lbl{fill:var(--ink);font:11px var(--mono);paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.pol-norte{fill:var(--ink)}
+.dv-todo{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 3}
+.dv-corte{stroke:var(--accent);stroke-width:2.5}
+.dv-nuevo{fill:var(--accent);stroke:var(--accent-ink);stroke-width:1}
+pre#rawLog{font:12px/1.4 var(--mono);background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:8px 0}
+
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);
+  padding:10px 16px;border-radius:8px;font-size:.9rem;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);z-index:20;overflow-wrap:anywhere}
+.toast button{min-height:30px;padding:3px 10px;background:transparent;color:var(--bg);border-color:var(--bg)}
+@media (prefers-reduced-motion:no-preference){.toast{animation:up .18s ease-out}@keyframes up{from{transform:translate(-50%,8px);opacity:0}}}
+</style>
+<!-- antes que todo: al abrir en una ventana nueva, la app empieza en blanco (lo guardado sigue en Trabajos) -->
+<script src="js/ui/sesion.js"></script>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Estación total → lista digital</div>
+      <h1>Bajada de <span>Puntos</span></h1>
+      <p class="sub">Abre el archivo que exportaste de la estación a la USB. La app detecta el formato, ordena los puntos y te los deja listos para Excel, AutoCAD o WhatsApp.</p>
+    </div>
+  </header>
+
+  <section class="panel import" aria-label="Importar">
+    <div class="actions">
+      <label class="btn primary">Abrir archivo de la estación<input id="file" type="file" aria-label="Abrir archivo de la estación"></label>
+      <button id="pasteBtn" type="button">Pegar texto</button>
+      <button id="tutorialBtn" type="button" class="tutorial-btn">Tutorial con ejemplo</button>
+      <button id="terminarEjemploBtn" type="button" title="Quita el ejemplo y deja la app como estaba" hidden>Terminar</button>
+    </div>
+    <div id="drop" class="drop">También puedes arrastrar el archivo aquí. En el celular, conecta la USB con un adaptador OTG y elígela desde "Abrir archivo".</div>
+    <div id="pasteBox" hidden>
+      <p class="hint" style="margin:0 0 8px">Para cuando tienes los puntos como texto y no como archivo: copiados de un mensaje de WhatsApp o correo, de unas celdas de Excel, de un PDF, o de un archivo que abriste con otra app. Una línea por punto.</p>
+      <textarea id="pasteText" placeholder="Ejemplo:&#10;1, 2147512.348, 483215.124, 523.416, ESQ&#10;2, 2147498.902, 483262.871, 522.988, POSTE&#10;&#10;También acepta el contenido de archivos CSV, TXT, GSI o SDR."></textarea>
+      <div class="actions" style="margin-top:8px"><button id="pasteGo" class="primary" type="button">Leer puntos</button></div>
+    </div>
+    <div class="status" id="status"></div>
+  </section>
+
+
+  <section class="panel live" id="live" hidden aria-label="En vivo">
+    <div class="sec-head"><h2>En vivo</h2><span id="btState" class="chip">Desconectado</span></div>
+    <div class="livebody">
+      <div class="actions">
+        <button id="btPick" class="primary" type="button">Conectar estación o GNSS</button>
+        <button id="btMeasure" type="button" hidden>Medir desde el celular (Leica)</button>
+        <button id="btOff" type="button" hidden>Desconectar</button>
+        <button id="btNew" type="button">Nuevo levantamiento</button>
+      </div>
+      <div id="btList" hidden></div>
+      <div class="lastpt" id="lastPt"><span class="eyebrow">Último punto</span><span>Conecta la estación o el receptor GNSS y mide: cada punto aparece aquí, en el croquis y en la libreta.</span></div>
+      <details>
+        <summary>Estación ocupada y alturas</summary>
+        <p class="hint" style="margin-top:6px">Se usan cuando la estación manda ángulos y distancia en lugar de coordenadas. Orienta la estación a la referencia (azimut) antes de medir.</p>
+        <div class="setup">
+          <label>Norte estación (Y)<input id="stN" inputmode="decimal" placeholder="0.000"></label>
+          <label>Este estación (X)<input id="stE" inputmode="decimal" placeholder="0.000"></label>
+          <label>Elevación estación<input id="stZ" inputmode="decimal" placeholder="0.000"></label>
+          <label>Altura instrumento<input id="stHI" inputmode="decimal" placeholder="1.500"></label>
+          <label>Altura prisma<input id="stHR" inputmode="decimal" placeholder="1.500"></label>
+          <label>Siguiente punto<input id="nextPt" inputmode="numeric" placeholder="1"></label>
+          <label>Descripción por omisión<input id="descDef" placeholder="Ej. TN"></label>
+          <label>Unidad de ángulos<select id="angU"><option value="auto">Automática</option><option value="dms">Grados, min, seg (ddd.mmss)</option><option value="deg">Grados decimales</option><option value="gon">Gon (400)</option></select></label>
+          <label>Orden de coordenadas<select id="ordLive"><option value="auto">Automático</option><option value="NEZ">Norte, Este, Z</option><option value="ENZ">Este, Norte, Z</option></select></label>
+        </div>
+      </details>
+      <details>
+        <summary>Datos recibidos (diagnóstico)</summary>
+        <pre id="rawLog">Aún no llega nada.</pre>
+        <button id="rawCopy" type="button">Copiar registro</button>
+      </details>
+    </div>
+  </section>
+
+  <div class="stats" id="stats" translate="no"></div>
+
+  <div class="main">
+    <section class="panel sketch">
+      <div class="sec-head">
+        <h2>Croquis</h2>
+        <button type="button" id="ajustarVista" title="Ver todo el croquis (también con doble clic)" hidden>Ajustar vista</button>
+        <label class="inline"><input type="checkbox" id="polyChk"> Unir en orden (polígono)</label>
+      </div>
+      <svg id="plot" viewBox="0 0 1000 700" role="img" aria-label="Croquis de los puntos" translate="no"></svg>
+    </section>
+
+    <section class="panel list">
+      <div class="sec-head">
+        <h2>Libreta</h2>
+        <span class="actions" style="gap:6px"><button type="button" id="deshacerBtn" title="Deshacer (Ctrl+Z)" disabled>Deshacer</button><button type="button" id="rehacerBtn" title="Rehacer (Ctrl+Y)" disabled>Rehacer</button></span>
+        <input type="search" id="q" placeholder="Buscar punto o descripción" aria-label="Buscar">
+      </div>
+      <div class="tablebox">
+        <table>
+          <thead><tr><th>Punto</th><th style="text-align:right">Norte (Y)</th><th style="text-align:right">Este (X)</th><th style="text-align:right">Elev. (Z)</th><th>Descripción</th><th></th></tr></thead>
+          <tbody id="tbody" translate="no"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel calc" id="calc" aria-label="Cálculos">
+    <div class="sec-head">
+      <h2>Cálculos</h2>
+      <div class="tabs" role="tablist" aria-label="Tipo de cálculo" id="calcTabs"></div>
+    </div>
+    <!-- Cada pestaña la agrega su archivo en js/ui/calc-*.js -->
+    <div id="calcPanels"></div>
+  </section>
+
+  <section class="panel export" aria-label="Exportar">
+    <div class="sec-head" style="padding:0;border:0"><h2>Exportar</h2>
+      <label class="inline">Formato
+        <select id="outFmt">
+          <option value="c3d-pnezd">Civil 3D · PNEZD (Punto, Norte, Este, Elevación, Descripción)</option>
+          <option value="c3d-penzd">Civil 3D · PENZD (Punto, Este, Norte, Elevación, Descripción)</option>
+          <option value="excel">Excel · con encabezados</option>
+        </select>
+      </label>
+      <label class="inline">Decimales
+        <select id="outDec">
+          <option value="3">3 (milímetro)</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+          <option value="todos">Todos los que trae el archivo</option>
+        </select>
+      </label>
+      <label class="inline">Unidades
+        <select id="outUni">
+          <option value="m">Metros</option>
+          <option value="ft">Pies internacionales</option>
+          <option value="usft">Pies de EE. UU.</option>
+        </select>
+      </label>
+    </div>
+    <div class="actions">
+      <button id="shareBtn" class="primary" type="button">Enviar a la nube o compartir</button>
+      <button id="csvBtn" type="button">Guardar archivo</button>
+      <button id="dxfBtn" type="button">Guardar DXF para AutoCAD (.zip)</button>
+      <button id="copyBtn" type="button">Copiar lista</button>
+    </div>
+    <p>En Civil 3D: <b>Insertar → Importar puntos desde archivo</b>, elige el archivo y el formato "PNEZD (comma delimited)" (o "PENZD" si exportaste así). "Enviar a la nube" abre el menú del teléfono para mandarlo a Drive, OneDrive, correo o WhatsApp.</p>
+  </section>
+
+  <details class="panel">
+    <summary>¿Qué archivos lee?</summary>
+    <ul>
+      <li><b>CSV o TXT de coordenadas</b> de cualquier marca (Leica, Topcon, Sokkia, Trimble, South, Nikon, Pentax, Kolida, Hi-Target, FOIF…). Detecta el separador (coma, punto y coma, tabulador o espacios) y el orden de columnas.</li>
+      <li><b>Leica GSI-8 y GSI-16</b> (archivos .gsi): toma punto, coordenadas y código.</li>
+      <li><b>Sokkia SDR</b> (.sdr): toma los registros de coordenadas.</li>
+      <li><b>Dibujos de AutoCAD en DXF</b>: toma los puntos (con su número y descripción si están en textos junto a ellos), los bloques con sus atributos o, si no hay, los vértices de las líneas. Los <b>DWG</b> no se pueden leer (formato cerrado): guárdalos como DXF en AutoCAD.</li>
+      <li><b>Carlson RW5</b> (SurvCE / SurvPC), <b>Nikon RAW</b> y <b>Trimble JobXML</b> (.jxl): toma los puntos con coordenadas. Topcon, South y las demás marcas exportan coordenadas en CSV o TXT, que también se leen (por ejemplo Nombre, Código, Este, Norte, Elevación).</li>
+      <li><b>LandXML</b> (.xml, de Civil 3D, Carlson, TBC, 12d…): toma los puntos y además las <b>superficies</b> (con sus mismos triángulos), los <b>ejes</b> con curvas y espirales y su <b>rasante</b>, y los <b>predios</b>. Úsalos en Cálculos → Superficie, Perfil y secciones y Cuadro de construcción. Lo que todavía no se puede usar (por ejemplo, igualdades de cadenamiento) se avisa.</li>
+      <li><b>Unidades:</b> la app trabaja en metros. Si el archivo viene en pies, elige en "Unidades" si son pies internacionales o de EE. UU. y se pasan a metros. En Cálculos, los ángulos también se pueden escribir en gon (por ejemplo "100 gon").</li>
+      <li>Si el orden sale cruzado (Norte y Este al revés), cámbialo en "Orden" junto al nombre del archivo.</li>
+      <li>Si tu estación usa otro formato, busca en su menú de exportación la opción de coordenadas en CSV o TXT: casi todas la tienen.</li>
+      <li>De archivos lee coordenadas ya calculadas. La app Android, además, recibe puntos en vivo por Bluetooth y calcula coordenadas cuando la estación manda ángulos y distancia.</li>
+    </ul>
+  </details>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const state = { name:'', fmt:'', rows:null, order:'auto', usedOrder:'', pts:[], sel:null, poly:false, note:'' , sample:false};
+const ORDERS = ['PNEZD','PENZD','PNEZ','PENZ','NEZD','ENZD','NEZ','ENZ','PDNEZ','PDENZ'];
+
+/* ---------- helpers ---------- */
+function num(s){ if(s==null) return NaN; s=String(s).trim().replace(/^"|"$/g,''); if(!/^[+-]?\d+([.,]\d+)?$/.test(s)) return NaN; return parseFloat(s.replace(',','.')); }
+function f3(v){ return (v==null||isNaN(v)) ? '' : v.toFixed(3); }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function norm(s){ return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z]/g,''); }
+function toast(msg, undo){
+  const t=$('#toast'); t.innerHTML=''; const sp=document.createElement('span'); sp.textContent=msg; t.appendChild(sp);
+  if(undo){ const b=document.createElement('button'); b.textContent='Deshacer'; b.onclick=()=>{undo(); t.hidden=true;}; t.appendChild(b); }
+  t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, undo?6000:Math.max(2800,msg.length*55)); // los largos duran más
+}
+function foto(){ return JSON.stringify({name:state.name,fmt:state.fmt,rows:state.rows,order:state.order,pts:state.pts,sample:state.sample,note:state.note,unidad:state.unidad,avisoUnidad:state.avisoUnidad,dibujo:state.dibujo||null,campo:state.campo||null,landxml:state.landxml||null}); }
+function save(){
+  const json=foto();
+  recordar(json);
+  try{ localStorage.setItem('bajada-v1', json); }catch(e){ toast('No hay espacio para guardar la libreta en este navegador. Guarda un respaldo en "Trabajos" y borra trabajos viejos.'); }
+}
+/* ---------- deshacer y rehacer (Ctrl+Z / Ctrl+Y) ----------
+   Cada vez que se guarda la libreta, lo de antes entra a la historia. Lo que se va escribiendo en una
+   descripción se junta en un solo paso. Solo dura mientras la página está abierta. */
+const historia={atras:[],adelante:[],ultimo:null,hora:0,aplicando:false,juntar:false,previaJuntable:false};
+function recordar(json){
+  if(historia.aplicando || historia.ultimo===null || json===historia.ultimo){ historia.ultimo=json; return; }
+  // se juntan solo las teclas seguidas de una descripción (marcadas con historia.juntar); lo demás es un paso aparte
+  const ahora=Date.now(), juntar=historia.juntar && historia.previaJuntable && historia.atras.length && ahora-historia.hora<1500;
+  if(!juntar) historia.atras.push(historia.ultimo);
+  historia.hora=ahora; historia.previaJuntable=historia.juntar;
+  historia.adelante=[]; historia.ultimo=json;
+  // no más de 50 pasos ni ~60 millones de caracteres (libretas muy grandes)
+  let total=historia.atras.reduce((t,x)=>t+x.length,0);
+  while(historia.atras.length>50 || (historia.atras.length>1 && total>6e7)){ total-=historia.atras.shift().length; }
+  botonesHistoria();
+}
+function aplicarFoto(json){
+  historia.aplicando=true;
+  const s=JSON.parse(json); ['name','fmt','rows','order','pts','sample','note','unidad','avisoUnidad','dibujo','campo','landxml'].forEach(k=>{ state[k]=s[k]; });
+  state.sel=null; save(); historia.ultimo=json; historia.aplicando=false; render(); botonesHistoria();
+}
+function deshacer(){ if(!historia.atras.length){ toast('No hay nada que deshacer'); return; } historia.adelante.push(historia.ultimo); aplicarFoto(historia.atras.pop()); historia.previaJuntable=false; toast('Se deshizo el último cambio de la libreta'); }
+function rehacer(){ if(!historia.adelante.length){ toast('No hay nada que rehacer'); return; } historia.atras.push(historia.ultimo); aplicarFoto(historia.adelante.pop()); historia.previaJuntable=false; toast('Se rehízo el cambio'); }
+function botonesHistoria(){ const a=$('#deshacerBtn'), b=$('#rehacerBtn'); if(a) a.disabled=!historia.atras.length; if(b) b.disabled=!historia.adelante.length; }
+
+/* ---------- parsers ---------- */
+function parseText(text){
+  text = text.replace(/^﻿/,'').replace(/\r/g,'');
+  const lines = text.split('\n').filter(l=>l.trim());
+  if(!lines.length) return {fmt:'Vacío', pts:[]};
+  // Carlson RW5, Nikon RAW, Trimble JobXML, LandXML (js/lectores/estaciones.js)
+  if(window.LECTORES){ const r=window.LECTORES.leer(text); if(r) return r; }
+  if(lines.some(l=>/(^|\s)\*?(11|8[123])[\d.]{4}[+-][0-9A-Za-z]/.test(l.trim()))) return parseGSI(lines);
+  if(lines.some(l=>/^08[A-Z][A-Z0-9]/.test(l))) return parseSDR(lines);
+  return {fmt:'delim', rows: splitRows(lines)};
+}
+/* Distancia GSI en la unidad del archivo. Se DIVIDE entre 1000/10000/100000 (exacto: 2147498902/1000 = 2147498.902);
+   multiplicar por 0.001 dejaba residuos como 2147498.9020000002. Las unidades 1 y 7 son pies (milésimas y
+   diezmilésimas): se dejan en pies y se pasan a metros con "Unidades" (el GSI no dice si son internacionales o de EE. UU.). */
+function gsiMetros(data,u,signo){
+  const k=parseInt(data,10); if(isNaN(k)) return NaN;
+  const div={'0':1000,'6':10000,'8':100000,'.':1000,'1':1000,'7':10000}[u];
+  return signo*(div? k/div : k*0.001);
+}
+function parseGSI(lines){
+  const pts=[]; let raw=0, pies=false;
+  lines.forEach(line=>{
+    const words=line.trim().replace(/^\*/,'').split(/\s+/); const p={p:'',n:null,e:null,z:null,d:''}; let has=false;
+    words.forEach(w=>{
+      const m=/^(\d{2})([\d.]{3})([\d.])([+-])(\S+)$/.exec(w); if(!m) return;
+      const wi=m[1], u=m[3], sign=m[4]==='-'?-1:1, data=m[5];
+      if(wi==='11'){ p.p=data.replace(/^0+(?=.)/,''); }
+      else if(wi==='71'){ p.d=data.replace(/^0+(?=\D)/,''); }
+      else if(wi==='81'||wi==='82'||wi==='83'){ if(u==='1'||u==='7') pies=true; const v=gsiMetros(data,u,sign); if(!isNaN(v)){ if(wi==='81')p.e=v; if(wi==='82')p.n=v; if(wi==='83')p.z=v; has=true; } }
+    });
+    if(has && p.n!=null && p.e!=null) pts.push(p); else if(words.length) raw++;
+  });
+  return {fmt: lines.some(l=>l.trim().startsWith('*'))?'Leica GSI-16':'Leica GSI-8', pts, unidad: pies?'ft':'m', piesSinTipo: pies,
+    note: raw? raw+' líneas sin coordenadas (observaciones u otros datos) se omitieron':''};
+}
+function parseSDR(lines){
+  const pts=[];
+  lines.filter(l=>/^08[A-Z][A-Z0-9]/.test(l)).forEach(l=>{
+    const r=l.slice(4); let p;
+    if(r.length>=64 && !isNaN(num(r.slice(16,32)))) p={p:r.slice(0,16).trim(),n:num(r.slice(16,32)),e:num(r.slice(32,48)),z:num(r.slice(48,64)),d:r.slice(64).trim()};
+    else p={p:r.slice(0,4).trim(),n:num(r.slice(4,14)),e:num(r.slice(14,24)),z:num(r.slice(24,34)),d:r.slice(34).trim()};
+    if(!isNaN(p.n)&&!isNaN(p.e)){ if(isNaN(p.z)) p.z=null; pts.push(p); }
+  });
+  return {fmt:'Sokkia SDR', pts};
+}
+function splitRows(lines){
+  const sample=lines.slice(0,30);
+  const cands=[',',';','\t','|'];
+  let delim=null;
+  for(const c of cands){ const counts=sample.map(l=>l.split(c).length-1); if(counts.filter(x=>x>=2).length>=sample.length*0.7){ delim=c; break; } }
+  return lines.map(l=>{
+    let f = delim ? l.split(delim) : l.trim().split(/\s+/);
+    return f.map(x=>x.trim().replace(/^"|"$/g,''));
+  }).map((r,i)=>({f:r, ws:!delim}));
+}
+const NAMES={P:['p','pt','pto','punto','point','id','no','num','numero','nombre','name','estacion','pnt'],N:['n','norte','northing','y','coordy','north','nort'],E:['e','este','easting','x','coordx','east'],Z:['z','elev','elevacion','cota','h','altura','elevation','alt'],D:['d','desc','descripcion','description','codigo','code','cod','clave','nota','obs','observacion','observaciones','note','descriptor']};
+function headerMap(row){
+  const map={}; let hits=0;
+  row.forEach((c,i)=>{ const n=norm(c); for(const k in NAMES){ if(map[k]==null && NAMES[k].includes(n)){ map[k]=i; hits++; break; } } });
+  const nums=row.filter(c=>!isNaN(num(c))).length;
+  return (hits>=2 && map.N!=null && map.E!=null && nums<row.length/2) ? map : null;
+}
+function autoOrder(rows){
+  const nc=Math.max(...rows.slice(0,50).map(r=>r.f.length));
+  const ratio=[]; for(let i=0;i<nc;i++){ const s=rows.slice(0,60); ratio[i]=s.filter(r=>!isNaN(num(r.f[i]))).length/s.length; }
+  const numeric=ratio.map((r,i)=>r>=0.8?i:-1).filter(i=>i>=0);
+  let P=-1, coords;
+  if(!numeric.includes(0)){ P=0; coords=numeric.filter(i=>i>0).slice(0,3); }
+  else if(numeric.length>=4){ P=0; coords=numeric.filter(i=>i>0).slice(0,3); }
+  else coords=numeric.slice(0,3);
+  if(coords.length<2) return null;
+  const avg=i=>{ const v=rows.map(r=>Math.abs(num(r.f[i]))).filter(x=>!isNaN(x)); return v.reduce((a,b)=>a+b,0)/v.length; };
+  let N=coords[0], E=coords[1], ambiguous=true;
+  const a0=avg(coords[0]), a1=avg(coords[1]);
+  if(a0>=1e6 && a1<1e6){ ambiguous=false; } else if(a1>=1e6 && a0<1e6){ N=coords[1]; E=coords[0]; ambiguous=false; }
+  return {P, N, E, Z:coords[2]??-1, Dfrom:Math.max(P,...coords)+1, ambiguous};
+}
+function mapFromOrder(o){
+  const m={P:-1,N:-1,E:-1,Z:-1,Dfrom:-1};
+  [...o].forEach((ch,i)=>{ if(ch==='D') m.Dfrom=i; else m[ch]=i; });
+  if(m.Dfrom<0) m.Dfrom=o.length; return m;
+}
+function orderLabel(m){
+  const arr=[]; if(m.P>=0)arr[m.P]='P'; arr[m.N]='N'; arr[m.E]='E'; if(m.Z>=0)arr[m.Z]='Z';
+  let s=arr.filter(Boolean).join(''); return s+'D';
+}
+function buildFromRows(){
+  const rows=state.rows; let start=0, m, label;
+  const hm=headerMap(rows[0].f);
+  if(hm && state.order==='auto'){ start=1; m={P:hm.P??-1,N:hm.N,E:hm.E,Z:hm.Z??-1,Dcol:hm.D??-1}; label='encabezados'; }
+  else{
+    if(hm) start=1;
+    const body=rows.slice(start);
+    if(state.order==='auto'){ m=autoOrder(body); if(!m){ state.pts=[]; state.usedOrder=''; return; } label=orderLabel(m); state.ambiguous=m.ambiguous; }
+    else { m=mapFromOrder(state.order); label=state.order; state.ambiguous=false; }
+  }
+  if(label==='encabezados') state.ambiguous=false;
+  const pts=[]; let skipped=0, auto=1;
+  rows.slice(start).forEach(r=>{
+    const f=r.f, n=num(f[m.N]), e=num(f[m.E]);
+    if(isNaN(n)||isNaN(e)){ skipped++; return; }
+    const z=m.Z>=0?num(f[m.Z]):NaN;
+    let d='';
+    if(m.Dcol!=null && m.Dcol>=0) d=f[m.Dcol]||'';
+    else if(m.Dfrom!=null && m.Dfrom>=0){ const used=new Set([m.P,m.N,m.E,m.Z]); d=f.slice(m.Dfrom).filter((x,i)=>!used.has(i+m.Dfrom)).join(' ').trim(); }
+    // txt: el texto original de cada coordenada, para exportar exactamente los mismos dígitos del archivo
+    const crudo=s=>String(s??'').trim().replace(/^"|"$/g,'').replace(',','.');
+    pts.push({p: m.P>=0 ? (f[m.P]||String(auto)) : String(auto), n, e, z:isNaN(z)?null:z, d,
+      txt:{n:crudo(f[m.N]), e:crudo(f[m.E]), z:isNaN(z)?'':crudo(f[m.Z])}});
+    auto++;
+  });
+  state.pts=pts; state.usedOrder=label;
+  state.note = skipped ? skipped+' líneas sin coordenadas se omitieron' : '';
+  aplicarUnidad(true);
+}
+/* ---------- unidades del archivo ---------- */
+// La app trabaja en metros. Los puntos leídos guardan sus números originales (p.orig) y se pasan a metros
+// con la unidad elegida; los calculados después ya están en metros y no se tocan.
+const UNIDADES={m:{f:1,t:'Metros'}, ft:{f:0.3048,t:'Pies internacionales (0.3048 m)'}, usft:{f:1200/3937,t:'Pies de EE. UU. (1200/3937 m)'},
+  cm:{f:0.01,t:'Centímetros'}, mm:{f:0.001,t:'Milímetros'}};
+function aplicarUnidad(nuevos){
+  const f=(UNIDADES[state.unidad]||UNIDADES.m).f;
+  state.pts.forEach(p=>{
+    if(nuevos) p.orig={n:p.n,e:p.e,z:p.z};
+    if(!p.orig) return;
+    p.n=p.orig.n*f; p.e=p.orig.e*f; p.z=p.orig.z==null?null:p.orig.z*f;
+  });
+  // líneas del dibujo (DXF): mismas unidades que sus puntos
+  (state.dibujo||[]).forEach(l=>l.v.forEach(q=>{
+    if(nuevos) q.orig={n:q.n,e:q.e,z:q.z};
+    if(!q.orig) return;
+    q.n=q.orig.n*f; q.e=q.orig.e*f; q.z=q.orig.z==null?null:q.orig.z*f;
+  }));
+}
+
+/* ---------- LandXML: superficies, ejes y predios (js/lectores/landxml.js) ----------
+   Se guardan con los números del archivo y su unidad (lx.unidad); "Unidades" de la libreta los pasa a metros igual que
+   a los puntos. Si se transforman las coordenadas, quedan ya en metros (lx.enMetros). */
+function escalarLandxml(lx,f){
+  if(!lx) return null;
+  const P=p=>p&&({n:p.n*f,e:p.e*f}), R=x=>Number.isFinite(x)?x*f:x;
+  const el=g=>Object.assign({},g,{a:P(g.a),b:P(g.b),centro:P(g.centro),pi:P(g.pi),radio:R(g.radio),largo:R(g.largo),rIni:R(g.rIni),rFin:R(g.rFin)});
+  return Object.assign({},lx,{
+    superficies:(lx.superficies||[]).map(s=>Object.assign({},s,{puntos:s.puntos.map(p=>({id:p.id,n:p.n*f,e:p.e*f,z:p.z*f}))})),
+    ejes:(lx.ejes||[]).map(x=>Object.assign({},x,{cadInicial:x.cadInicial*f,largo:R(x.largo),elementos:x.elementos.map(el),perfiles:(x.perfiles||[]).map(p=>Object.assign({},p,{pvi:p.pvi.map(v=>({cad:v.cad*f,z:v.z*f,L:v.L*f}))}))})),
+    predios:(lx.predios||[]).map(p=>Object.assign({},p,{area:p.area==null?null:p.area*f*f,vertices:p.vertices.map(v=>Object.assign({},v,{n:v.n*f,e:v.e*f})),elementos:(p.elementos||[]).map(el)}))
+  });
+}
+function landxmlEnMetros(){
+  const lx=state.landxml; if(!lx) return null;
+  const f=lx.enMetros?1:(UNIDADES[state.unidad]||UNIDADES.m).f;
+  return Object.assign(escalarLandxml(lx,f),{unidad:'m',enMetros:true});
+}
+/* Las coordenadas cambiaron con fn(p) → {n, e[, z]}: superficies, ejes y predios también (los radios y largos no cambian). */
+function moverLandxml(lx,fn){
+  const P=p=>{ if(!p) return p; const q=fn({n:p.n,e:p.e,z:p.z}); return {n:q.n,e:q.e}; };
+  return Object.assign({},lx,{
+    superficies:lx.superficies.map(s=>Object.assign({},s,{puntos:s.puntos.map(p=>{ const q=fn({n:p.n,e:p.e,z:p.z}); return {id:p.id,n:q.n,e:q.e,z:q.z!==undefined?q.z:p.z}; })})),
+    ejes:lx.ejes.map(x=>Object.assign({},x,{elementos:x.elementos.map(g=>Object.assign({},g,{a:P(g.a),b:P(g.b),centro:P(g.centro),pi:P(g.pi)}))})),
+    predios:lx.predios.map(p=>Object.assign({},p,{vertices:p.vertices.map(v=>Object.assign({},v,P(v))),elementos:(p.elementos||[]).map(g=>Object.assign({},g,{a:P(g.a),b:P(g.b),centro:P(g.centro),pi:P(g.pi)}))}))
+  });
+}
+/* Agregar un LandXML a lo que ya está abierto: se juntan sus listas (en metros si las unidades no coinciden). */
+function juntarLandxml(a,b,unidadB){
+  if(!a&&(unidadB||'m')===(state.unidad||'m')) return b;
+  const enM=(x,u)=>x?escalarLandxml(x,x.enMetros?1:(UNIDADES[u]||UNIDADES.m).f):{superficies:[],ejes:[],predios:[],avisos:[]};
+  const A=enM(a,state.unidad), B=enM(b,unidadB);
+  return {unidad:'m',enMetros:true,superficies:A.superficies.concat(B.superficies),ejes:A.ejes.concat(B.ejes),predios:A.predios.concat(B.predios),avisos:(A.avisos||[]).concat(B.avisos||[])};
+}
+
+/* ---------- load ---------- */
+/* Lee el texto y lo pone en "state" (sin guardar ni dibujar). */
+function prepararCarga(text, name, isSample){
+  const r=parseText(text);
+  state.name=name||'texto pegado'; state.sel=null; state.order='auto'; state.sample=!!isSample; state.ambiguous=false;
+  state.unidad=r.unidad||'m';
+  state.campo=r.campo||null; // libreta de campo (ángulos y distancias) para volver a calcular en Cálculos
+  state.landxml=r.landxml||null; // superficies, ejes y predios de un LandXML (en la unidad del archivo; ver Bajada.landxml)
+  state.dibujo=r.lineas&&r.lineas.length?r.lineas:null; vista.k=1; vista.cx=null; vista.movida=false; // líneas del dibujo (DXF) y croquis sin zoom
+  if(r.fmt==='delim'){ state.fmt='CSV / TXT'; state.rows=r.rows; buildFromRows(); }
+  else { state.fmt=r.fmt; state.rows=null; state.pts=r.pts||[]; state.note=r.note||''; state.usedOrder=''; aplicarUnidad(true); }
+  // la unidad no se adivina: si el archivo no la dice (o no dice qué pies), se avisa junto a "Unidades"
+  state.avisoUnidad = r.fmt!=='delim' && (state.pts.length||state.landxml) && (r.unidad==null || r.piesSinTipo)
+    ? (r.avisoUnidad || (r.piesSinTipo ? 'El archivo viene en pies pero no dice si son internacionales o de EE. UU.: revisa "Unidades".' : 'El archivo no dice su unidad: se tomó en metros. Si viene en pies, cámbialo en "Unidades".')) : '';
+}
+function load(text, name, isSample){
+  prepararCarga(text, name, isSample);
+  save(); render();
+  if(!state.pts.length&&state.landxml) toast(state.note||'LandXML leído');
+  else if(!state.pts.length&&state.campo) toast('La libreta de campo se leyó, pero faltan datos para calcular los puntos: '+(state.note||'revísala en Cálculos → Libreta de campo'));
+  else if(!state.pts.length) toast('No encontré coordenadas en ese archivo. Revisa que sea la exportación de coordenadas.');
+  else if(!isSample) toast(state.pts.length+' puntos leídos');
+  if(!isSample && (state.pts.length||state.landxml)) document.dispatchEvent(new CustomEvent('bajada:archivo')); // el tutorial sale del modo ejemplo
+}
+/* La libreta que saldría de un archivo, sin tocar la que está abierta: {json, puntos}. */
+const CAMPOS_LIBRETA=['name','fmt','rows','order','pts','sample','note','unidad','avisoUnidad','usedOrder','ambiguous','dibujo','campo','landxml'];
+function libretaDeTexto(text,name){
+  const antes={}, sel=state.sel; CAMPOS_LIBRETA.forEach(k=>{ antes[k]=state[k]; });
+  prepararCarga(text,name,false);
+  const r={json:foto(), puntos:state.pts.length, landxml:!!state.landxml, avisoUnidad:state.avisoUnidad};
+  CAMPOS_LIBRETA.forEach(k=>{ state[k]=antes[k]; }); state.sel=sel;
+  return r;
+}
+/* Agrega los puntos de otro archivo a la libreta abierta. */
+function agregarTexto(text,name){
+  const r=libretaDeTexto(text,name), lib=JSON.parse(r.json);
+  if(!lib.pts.length&&!lib.landxml){ toast('No encontré coordenadas en ese archivo. Revisa que sea la exportación de coordenadas.'); return; }
+  // si el archivo nuevo viene en otra unidad, sus puntos se quedan ya en metros (no los cambia "Unidades")
+  const nuevos=lib.pts.map(p=>{ if((lib.unidad||'m')!==(state.unidad||'m')) delete p.orig; return p; });
+  const existen=new Set(state.pts.map(p=>String(p.p))), rep=nuevos.filter(p=>existen.has(String(p.p))).length;
+  state.rows=null; state.pts=state.pts.concat(nuevos); state.fmt='Varios archivos'; state.campo=null; state.sample=false; state.sel=null;
+  if(lib.dibujo&&lib.dibujo.length){ if((lib.unidad||'m')!==(state.unidad||'m')) lib.dibujo.forEach(l=>l.v.forEach(q=>{ delete q.orig; })); state.dibujo=(state.dibujo||[]).concat(lib.dibujo); }
+  if(lib.landxml) state.landxml=juntarLandxml(state.landxml,lib.landxml,lib.unidad);
+  save(); render();
+  toast((lib.landxml&&!nuevos.length?'Lo de '+name+' se agregó':nuevos.length+' puntos de '+name+' agregados')+(rep?' ('+rep+' con un número que ya estaba)':'')+(r.avisoUnidad?'. '+r.avisoUnidad:''));
+}
+/* Abrir un archivo: si ya hay puntos (que no son el ejemplo), se pregunta dónde ponerlo (js/ui/trabajos.js). */
+async function decidirYCargar(text,name){
+  // un DWG o un DXF binario: se avisa qué hacer y no se toca la libreta
+  const previo=window.LECTORES&&window.LECTORES.leer(text);
+  if(previo&&previo.aviso&&!(previo.pts&&previo.pts.length)){ toast(previo.aviso); return; }
+  let modo='reemplazar';
+  if((state.pts.length||state.landxml) && !state.sample && window.Trabajos && window.Trabajos.preguntar) modo=await window.Trabajos.preguntar(name);
+  if(modo==='nuevo'){
+    const r=libretaDeTexto(text,name);
+    if(!r.puntos&&!r.landxml){ toast('No encontré coordenadas en ese archivo. Revisa que sea la exportación de coordenadas.'); return; }
+    window.Trabajos.nuevoConLibreta(r.json,name,r.puntos); return;
+  }
+  if(modo==='agregar'){ agregarTexto(text,name); jump(); return; }
+  if(modo==='reemplazar'){ load(text,name); jump(); }
+}
+function readFile(f){ if(!f) return; const rd=new FileReader(); rd.onload=()=>{ decidirYCargar(rd.result,f.name); }; rd.onerror=()=>toast('No se pudo leer el archivo. Prueba con "Pegar texto".'); rd.readAsText(f); }
+['change','input'].forEach(ev=>$('#file').addEventListener(ev, e=>{ const f=e.target.files&&e.target.files[0]; if(f){ readFile(f); setTimeout(()=>{ e.target.value=''; },0); } }));
+function jump(){ const el=document.querySelector('.stats'); if(el&&el.scrollIntoView) el.scrollIntoView({behavior:'smooth',block:'start'}); }
+const drop=$('#drop');
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault(); drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault(); if(ev==='drop'||e.target===drop) drop.classList.remove('over');}));
+document.addEventListener('drop',e=>{ const f=e.dataTransfer&&e.dataTransfer.files[0]; readFile(f); });
+$('#pasteBtn').onclick=()=>{ $('#pasteBox').hidden=!$('#pasteBox').hidden; if(!$('#pasteBox').hidden) $('#pasteText').focus(); };
+$('#pasteGo').onclick=()=>{ const t=$('#pasteText').value; if(t.trim()){ $('#pasteBox').hidden=true; decidirYCargar(t,'texto pegado'); } };
+
+/* ---------- render ---------- */
+function render(){ renderStatus(); renderStats(); renderPlot(); renderTable(); document.dispatchEvent(new CustomEvent('bajada:puntos')); }
+function renderStatus(){
+  const s=$('#status'); s.innerHTML='';
+  if(!state.name){ s.innerHTML='<span class="eyebrow">Sin archivo cargado</span>'; return; }
+  const add=(html)=>{ const d=document.createElement('span'); d.innerHTML=html; s.appendChild(d); };
+  add('<span class="eyebrow">Archivo</span> <b>'+esc(state.name)+'</b>');
+  if(state.sample) add('<span class="chip">Datos de ejemplo</span>');
+  add('<span class="chip">'+esc(state.fmt)+'</span>');
+  if(state.rows){
+    const lab=document.createElement('label'); lab.className='inline'; lab.textContent='Orden ';
+    const sel=document.createElement('select'); sel.id='orderSel';
+    const o0=document.createElement('option'); o0.value='auto'; o0.textContent='Automático ('+(state.usedOrder||'—')+')'; sel.appendChild(o0);
+    ORDERS.forEach(o=>{ const op=document.createElement('option'); op.value=o; op.textContent=o.split('').join(', '); sel.appendChild(op); });
+    sel.value=state.order; sel.onchange=()=>{ state.order=sel.value; buildFromRows(); save(); render(); };
+    lab.appendChild(sel); s.appendChild(lab);
+    if(state.ambiguous) add('<span class="chip warn">Revisa que Norte y Este no estén cruzados</span>');
+  }
+  if(state.pts.some(p=>p.orig)){
+    const lab=document.createElement('label'); lab.className='inline'; lab.textContent='Unidades ';
+    const sel=document.createElement('select'); sel.id='unidadSel';
+    Object.keys(UNIDADES).forEach(k=>{ const op=document.createElement('option'); op.value=k; op.textContent=UNIDADES[k].t; sel.appendChild(op); });
+    sel.value=state.unidad||'m';
+    sel.onchange=()=>{ state.unidad=sel.value; state.avisoUnidad=''; aplicarUnidad(false); save(); render(); toast('Coordenadas del archivo en '+UNIDADES[state.unidad].t.toLowerCase()+', pasadas a metros'); };
+    lab.appendChild(sel); s.appendChild(lab);
+    if(state.avisoUnidad) add('<span class="chip warn">'+esc(state.avisoUnidad)+'</span>');
+  }
+  if(state.note) add('<span class="eyebrow" style="text-transform:none;letter-spacing:0">'+esc(state.note)+'</span>');
+}
+function bounds(){
+  const p=state.pts; if(!p.length) return null;
+  let b={minN:Infinity,maxN:-Infinity,minE:Infinity,maxE:-Infinity,minZ:Infinity,maxZ:-Infinity};
+  p.forEach(q=>{ b.minN=Math.min(b.minN,q.n); b.maxN=Math.max(b.maxN,q.n); b.minE=Math.min(b.minE,q.e); b.maxE=Math.max(b.maxE,q.e); if(q.z!=null){ b.minZ=Math.min(b.minZ,q.z); b.maxZ=Math.max(b.maxZ,q.z);} });
+  return b;
+}
+function limitesCroquis(){
+  const b=bounds(); if(!b) return null;
+  const c={minN:b.minN,maxN:b.maxN,minE:b.minE,maxE:b.maxE};
+  (state.dibujo||[]).forEach(l=>l.v.forEach(q=>{ c.minN=Math.min(c.minN,q.n); c.maxN=Math.max(c.maxN,q.n); c.minE=Math.min(c.minE,q.e); c.maxE=Math.max(c.maxE,q.e); }));
+  return c;
+}
+function polyMetrics(){
+  const p=state.pts; if(p.length<3) return null; let a=0, per=0;
+  for(let i=0;i<p.length;i++){ const j=(i+1)%p.length; a+=p[i].e*p[j].n-p[j].e*p[i].n; per+=Math.hypot(p[j].e-p[i].e,p[j].n-p[i].n); }
+  return {area:Math.abs(a)/2, per};
+}
+function renderStats(){
+  const el=$('#stats'); const b=bounds();
+  if(!b){ el.innerHTML=''; el.hidden=true; return; } el.hidden=false;
+  const cells=[['Puntos',state.pts.length],['Norte',f3(b.minN)+' – '+f3(b.maxN)],['Este',f3(b.minE)+' – '+f3(b.maxE)]];
+  if(isFinite(b.minZ)) cells.push(['Elevación',f3(b.minZ)+' – '+f3(b.maxZ)]);
+  if(state.poly){ const m=polyMetrics(); if(m){ cells.push(['Superficie',m.area.toLocaleString('es-MX',{minimumFractionDigits:3,maximumFractionDigits:3})+' m² · '+(m.area/10000).toFixed(4)+' ha']); cells.push(['Perímetro',m.per.toFixed(3)+' m']); } }
+  el.innerHTML=cells.map(c=>'<div class="stat"><span class="eyebrow">'+c[0]+'</span><b>'+c[1]+'</b></div>').join('');
+}
+function niceStep(x){ const p=Math.pow(10,Math.floor(Math.log10(x))); const m=x/p; return (m>=5?5:m>=2?2:1)*p; }
+/* Vista del croquis: k = acercamiento (1 = todo a la vista), (cx, cy) = centro en coordenadas. Rueda del ratón para
+   acercar hacia el cursor, arrastrar para moverse, doble clic o "Ajustar" para ver todo. */
+const vista={k:1,cx:null,cy:null,W:0,H:0,s:0,movida:false};
+function renderPlot(){
+  const svg=$('#plot'); const b=limitesCroquis();
+  // en el teléfono el croquis llena la pantalla (js/ui/movil.js le pone la clase "lleno")
+  const W=Math.max(300,Math.round(svg.clientWidth||1000)), lleno=svg.classList.contains('lleno')&&svg.clientHeight>150;
+  const H=lleno?Math.round(svg.clientHeight*W/Math.max(1,svg.clientWidth)):Math.round(W*(W<600?0.85:0.7)), pad=Math.max(36,W*0.06);
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  const ajustar=$('#ajustarVista'); if(ajustar) ajustar.hidden=!vista.movida;
+  if(!b){ svg.innerHTML='<text x="'+W/2+'" y="'+H/2+'" text-anchor="middle" class="ui" style="font-size:14px">Abre un archivo para ver el croquis</text>'; return; }
+  const w=Math.max(b.maxE-b.minE,1e-6), h=Math.max(b.maxN-b.minN,1e-6);
+  const s=Math.min((W-2*pad)/w,(H-2*pad)/h)*vista.k;
+  if(vista.cx==null){ vista.cx=(b.minE+b.maxE)/2; vista.cy=(b.minN+b.maxN)/2; }
+  vista.W=W; vista.H=H; vista.s=s;
+  const X=e=>W/2+(e-vista.cx)*s, Y=n=>H/2-(n-vista.cy)*s;
+  const ancho=W/s, alto=H/s, minE=vista.cx-ancho/2, maxN=vista.cy+alto/2;
+  let out='';
+  // cuadrícula
+  const step=niceStep(Math.max(ancho,alto)/7);
+  for(let e=Math.ceil(minE/step)*step; X(e)<W; e+=step) out+='<line class="grid" x1="'+X(e).toFixed(1)+'" y1="0" x2="'+X(e).toFixed(1)+'" y2="'+H+'"/>';
+  for(let n=Math.floor(maxN/step)*step; Y(n)<H; n-=step) out+='<line class="grid" x1="0" y1="'+Y(n).toFixed(1)+'" x2="'+W+'" y2="'+Y(n).toFixed(1)+'"/>';
+  // líneas del dibujo (DXF), como se ven en AutoCAD
+  if(state.dibujo&&state.dibujo.length) out+='<path class="dib" d="'+state.dibujo.map(l=>'M'+l.v.map(q=>X(q.e).toFixed(1)+' '+Y(q.n).toFixed(1)).join('L')).join('')+'"/>';
+  if(state.poly && state.pts.length>=3) out+='<polygon class="poly" points="'+state.pts.map(p=>X(p.e).toFixed(1)+','+Y(p.n).toFixed(1)).join(' ')+'"/>';
+  if(window.Lineas) out+=window.Lineas.svg(state.pts,X,Y); // líneas por código (js/ui/lineas.js)
+  // con zoom solo se dibujan los puntos a la vista; los números aparecen cuando hay espacio
+  const visibles=state.pts.filter(p=>{ const x=X(p.e), y=Y(p.n); return x>-20&&x<W+20&&y>-20&&y<H+20; }).length;
+  const showLbl=visibles<=250;
+  state.pts.forEach((p,i)=>{
+    const x=X(p.e), y=Y(p.n); if(x<-20||x>W+20||y<-20||y>H+20) return;
+    const sel=state.sel===i?' sel':'';
+    // los vértices de un dibujo van chiquitos y sin número (salvo con zoom): el dibujo ya se ve con sus líneas
+    const vertice=p.dib&&!sel, conNumero=sel||(showLbl&&(!p.dib||vista.k>=4));
+    if(sel) out+='<circle class="pt-aro" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="13"/>'; // arito alrededor del punto elegido
+    out+='<circle class="pt'+sel+(vertice?' vtx':'')+'" data-i="'+i+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(sel?8:vertice?3:5.5)+'"/>';
+    if(conNumero) out+='<text class="lbl'+sel+'" x="'+(x+9).toFixed(1)+'" y="'+(y-8).toFixed(1)+'">'+esc(p.p)+'</text>';
+  });
+  // norte
+  out+='<g transform="translate('+(W-44)+',30)"><path class="northfill" d="M0 0 L9 26 L0 20 L-9 26 Z"/><text class="ui" x="0" y="42" text-anchor="middle">N</text></g>';
+  // escala
+  const len=niceStep(ancho/4), px=len*s;
+  out+='<g transform="translate(24,'+(H-24)+')"><path class="uistroke" d="M0 -6 V0 H'+px.toFixed(1)+' V-6"/><text class="ui" x="'+(px/2).toFixed(1)+'" y="-10" text-anchor="middle">'+(len>=1?len:len.toFixed(2))+' m</text></g>';
+  out+='<text class="ui" x="'+(W-24)+'" y="'+(H-14)+'" text-anchor="end">cuadrícula '+step+' m</text>';
+  svg.innerHTML=out;
+}
+let rzT; window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(renderPlot,150); });
+$('#plot').addEventListener('click',e=>{ if(arrastre.movio){ arrastre.movio=false; return; } let i=e.target.getAttribute&&e.target.getAttribute('data-i'); if(i==null) i=puntoCercano(e); if(i!=null) select(+i,true); });
+/* Con el dedo es difícil atinarle a un punto de 5 px: se toma el más cercano a menos de 22 px de donde se tocó. */
+function puntoCercano(ev){
+  if(!state.pts.length||!vista.s) return null;
+  const c=puntoEnCroquis(ev), r=$('#plot').getBoundingClientRect(), lim=22*vista.W/Math.max(1,r.width);
+  let mejor=null, dmin=lim;
+  state.pts.forEach((p,i)=>{ const d=Math.hypot(vista.W/2+(p.e-vista.cx)*vista.s-c.x, vista.H/2-(p.n-vista.cy)*vista.s-c.y); if(d<dmin){ dmin=d; mejor=i; } });
+  return mejor;
+}
+function puntoEnCroquis(ev){ const r=$('#plot').getBoundingClientRect(); return {x:(ev.clientX-r.left)*vista.W/r.width, y:(ev.clientY-r.top)*vista.H/r.height}; }
+$('#plot').addEventListener('wheel',ev=>{
+  if(!state.pts.length) return;
+  ev.preventDefault();
+  const p=puntoEnCroquis(ev), e0=vista.cx+(p.x-vista.W/2)/vista.s, n0=vista.cy-(p.y-vista.H/2)/vista.s;
+  const k=Math.min(5000,Math.max(0.2,vista.k*Math.exp(-ev.deltaY*0.0022))), s1=vista.s*k/vista.k;
+  vista.k=k; vista.movida=true; vista.cx=e0-(p.x-vista.W/2)/s1; vista.cy=n0+(p.y-vista.H/2)/s1;   // el punto bajo el cursor se queda en su lugar
+  renderPlot();
+},{passive:false});
+const arrastre={activo:false,movio:false,x:0,y:0};
+$('#plot').addEventListener('pointerdown',ev=>{ if(ev.pointerType!=='mouse'||ev.button!==0||!state.pts.length) return; arrastre.activo=true; arrastre.movio=false; arrastre.x=ev.clientX; arrastre.y=ev.clientY; });
+window.addEventListener('pointermove',ev=>{
+  if(!arrastre.activo) return;
+  const dx=ev.clientX-arrastre.x, dy=ev.clientY-arrastre.y;
+  if(!arrastre.movio&&Math.hypot(dx,dy)<4) return;
+  arrastre.movio=true; vista.movida=true; $('#plot').classList.add('moviendo');
+  const r=$('#plot').getBoundingClientRect(), f=vista.W/r.width;
+  vista.cx-=dx*f/vista.s; vista.cy+=dy*f/vista.s; arrastre.x=ev.clientX; arrastre.y=ev.clientY;
+  if(!arrastre.pend){ arrastre.pend=true; requestAnimationFrame(()=>{ arrastre.pend=false; renderPlot(); }); }
+});
+window.addEventListener('pointerup',()=>{ if(arrastre.activo){ arrastre.activo=false; $('#plot').classList.remove('moviendo'); } });
+/* Con los dedos (croquis a pantalla completa del teléfono): uno mueve, dos acercan o alejan, como en un mapa. */
+const dedos=new Map(); let pellizco=null;
+function dosDedos(){ const [a,b]=[...dedos.values()]; return {d:Math.hypot(a.x-b.x,a.y-b.y), x:(a.x+b.x)/2, y:(a.y+b.y)/2}; }
+$('#plot').addEventListener('pointerdown',ev=>{
+  if(ev.pointerType!=='touch'||!state.pts.length||!$('#plot').classList.contains('lleno')) return;
+  dedos.set(ev.pointerId,{x:ev.clientX,y:ev.clientY,x0:ev.clientX,y0:ev.clientY}); arrastre.movio=false; pellizco=dedos.size===2?dosDedos():null;
+});
+$('#plot').addEventListener('pointermove',ev=>{
+  const t=dedos.get(ev.pointerId); if(!t) return;
+  const r=$('#plot').getBoundingClientRect(), f=vista.W/Math.max(1,r.width);
+  if(dedos.size===1){
+    if(!arrastre.movio&&Math.hypot(ev.clientX-t.x0,ev.clientY-t.y0)<8) return;   // todavía es un toque
+    vista.cx-=(ev.clientX-t.x)*f/vista.s; vista.cy+=(ev.clientY-t.y)*f/vista.s;
+  }
+  t.x=ev.clientX; t.y=ev.clientY;
+  if(dedos.size===2){
+    const g=dosDedos(); if(!pellizco){ pellizco=g; return; }
+    // el punto entre los dedos se queda bajo los dedos
+    const px=(pellizco.x-r.left)*f, py=(pellizco.y-r.top)*f, e0=vista.cx+(px-vista.W/2)/vista.s, n0=vista.cy-(py-vista.H/2)/vista.s;
+    const k=Math.min(5000,Math.max(0.2,vista.k*g.d/Math.max(1,pellizco.d))), s1=vista.s*k/vista.k;
+    const qx=(g.x-r.left)*f, qy=(g.y-r.top)*f;
+    vista.k=k; vista.s=s1; vista.cx=e0-(qx-vista.W/2)/s1; vista.cy=n0+(qy-vista.H/2)/s1; pellizco=g;
+  }
+  if(dedos.size>2) return;
+  arrastre.movio=true; vista.movida=true;
+  if(!arrastre.pend){ arrastre.pend=true; requestAnimationFrame(()=>{ arrastre.pend=false; renderPlot(); }); }
+});
+['pointerup','pointercancel'].forEach(t=>$('#plot').addEventListener(t,ev=>{ dedos.delete(ev.pointerId); pellizco=dedos.size===2?dosDedos():null; }));
+function ajustarVista(){ vista.k=1; vista.cx=null; vista.movida=false; renderPlot(); }
+$('#plot').addEventListener('dblclick',ev=>{ ev.preventDefault(); ajustarVista(); });
+$('#ajustarVista').onclick=ajustarVista;
+function select(i,scroll){
+  state.sel=(state.sel===i)?null:i; renderPlot();
+  document.querySelectorAll('#tbody tr').forEach(tr=>tr.classList.toggle('sel', +tr.dataset.i===state.sel));
+  if(scroll && state.sel!=null){ const tr=document.querySelector('#tbody tr[data-i="'+i+'"]'); if(tr) tr.scrollIntoView({block:'nearest'}); }
+}
+function renderTable(){
+  const tb=$('#tbody'); const q=norm($('#q').value||'');
+  if(!state.pts.length){ tb.innerHTML='<tr><td colspan="6" class="empty">Aquí aparecerán los puntos con su número, coordenadas y descripción.</td></tr>'; return; }
+  tb.innerHTML=state.pts.map((p,i)=>{
+    if(q && !norm(p.p+' '+p.d).includes(q)) return '';
+    return '<tr data-i="'+i+'"'+(state.sel===i?' class="sel"':'')+'><td class="pid">'+esc(p.p)+'</td><td class="num">'+f3(p.n)+'</td><td class="num">'+f3(p.e)+'</td><td class="num">'+f3(p.z)+'</td>'+
+      '<td><input id="d'+i+'" data-i="'+i+'" value="'+esc(p.d)+'" aria-label="Descripción del punto '+esc(p.p)+'"></td><td><button class="del" data-del="'+i+'" type="button" aria-label="Quitar punto '+esc(p.p)+'">×</button></td></tr>';
+  }).join('');
+}
+$('#tbody').addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]');
+  if(d){ const i=+d.dataset.del; const removed=state.pts.splice(i,1)[0]; state.sel=null; save(); render();
+    toast('Punto '+removed.p+' quitado', ()=>{ state.pts.splice(i,0,removed); save(); render(); }); return; }
+  if(e.target.tagName==='INPUT') return;
+  const tr=e.target.closest('tr[data-i]'); if(tr) select(+tr.dataset.i,false);
+});
+$('#tbody').addEventListener('input',e=>{ if(e.target.dataset.i!=null){ state.pts[+e.target.dataset.i].d=e.target.value; historia.juntar=true; save(); historia.juntar=false; } });
+$('#q').addEventListener('input',renderTable);
+$('#polyChk').addEventListener('change',e=>{ state.poly=e.target.checked; renderStats(); renderPlot(); });
+
+/* ---------- export ---------- */
+function baseName(){ return (state.name||'puntos').replace(/\.[^.]+$/,'').replace(/[^\w\-]+/g,'_')||'puntos'; }
+/* ---------- exportación (Civil 3D, Excel, nube) ---------- */
+function cleanDesc(d){ return String(d||'').replace(/[",;\r\n\t]+/g,' ').replace(/\s+/g,' ').trim(); }
+/* Decimales al exportar: 3 (como siempre) o más; 'todos' = exactamente lo que trae el archivo (nunca en notación 1e-7). */
+function fx(v,txt){
+  if(v==null||isNaN(v)) return '';
+  const d=($('#outDec')||{}).value||'3';
+  if(d!=='todos') return v.toFixed(+d);
+  if(txt && parseFloat(txt)===v) return txt;   // el texto tal cual venía en el archivo
+  let s=String(v); if(/e/i.test(s)) s=v.toFixed(15).replace(/0+$/,'').replace(/\.$/,'');
+  return s;
+}
+const tx=(p,k)=>p.txt&&p.txt[k];
+/* Unidad de salida (Exportar → Unidades). La app trabaja en metros; si se exporta en la misma unidad en que vino
+   el archivo, salen sus números originales (con todos sus dígitos). */
+function uniSalida(){ return ($('#outUni')||{}).value||'m'; }
+function cs(p,k){
+  const u=uniSalida(); if(p[k]==null) return '';
+  if(u==='m') return fx(p[k],tx(p,k));
+  if(p.orig && (state.unidad||'m')===u) return fx(p.orig[k],tx(p,k));
+  return fx(p[k]/UNIDADES[u].f,null);
+}
+function puntosSalida(){
+  const f=UNIDADES[uniSalida()].f; if(f===1) return state.pts;
+  return state.pts.map(p=>Object.assign({},p,{n:p.n/f,e:p.e/f,z:p.z==null?null:p.z/f}));
+}
+function exportText(fmt){
+  fmt=fmt||$('#outFmt').value;
+  if(fmt==='excel' || fmt==='tab'){
+    const sep=fmt==='tab'?'\t':',';
+    const cell=v=>{ v=String(v??''); return /[",\n;\t]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+    const un={m:'',ft:' (pies)',usft:' (pies EE.UU.)'}[uniSalida()];
+    const lines=[['Punto','Norte'+un,'Este'+un,'Elevacion'+un,'Descripcion'].join(sep)];
+    state.pts.forEach(p=>lines.push([p.p,cs(p,'n'),cs(p,'e'),cs(p,'z'),p.d].map(cell).join(sep)));
+    return lines.join('\r\n');
+  }
+  const penzd=fmt==='c3d-penzd';
+  return state.pts.map(p=>{ const id=String(p.p).replace(/[,\s]+/g,'_');
+    const N=cs(p,'n'), E=cs(p,'e'), Z=cs(p,'z');
+    return (penzd?[id,E,N,Z,cleanDesc(p.d)]:[id,N,E,Z,cleanDesc(p.d)]).join(','); }).join('\r\n')+'\r\n';
+}
+function exportFile(){
+  const fmt=$('#outFmt').value;
+  // formatos que agregan otros archivos (KML, LandXML: js/ui/exportar-mas.js); regresan null si falta un dato
+  if(window.FormatosExtra && window.FormatosExtra[fmt]) return window.FormatosExtra[fmt]({pts:state.pts, base:baseName(), unidad:uniSalida(),
+    formato:(v,p,k)=>cs(p,k), formatoMetros:(v,p,k)=>fx(v,tx(p,k))});
+  if(fmt==='excel') return {name:baseName()+'.csv', data:'﻿'+exportText(fmt), mime:'text/csv'};
+  return {name:baseName()+(fmt==='c3d-penzd'?'_PENZD':'_PNEZD')+'.csv', data:exportText(fmt), mime:'text/csv'};
+}
+function toB64(data){
+  if(typeof data==='string') return Promise.resolve(btoa(unescape(encodeURIComponent(data))));
+  return new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]); r.onerror=ko; r.readAsDataURL(data); });
+}
+async function offer(filename,data,mime,sinRevisarPuntos){
+  if(!sinRevisarPuntos && !state.pts.length){ toast('Primero abre un archivo con puntos.'); return; }
+  mime=mime||(filename.endsWith('.zip')?'application/zip':'text/csv');
+  if(window.Estacion){ const msg=window.Estacion.saveFile(filename, await toB64(data), mime); toast(msg||'Archivo guardado'); return; }
+  const dl=(window.claude&&window.claude.use)?await window.claude.use('downloads').catch(()=>null):null;
+  if(dl){ try{ const r=await dl.save({filename,data}); if(r&&r.status==='saved') toast('Archivo guardado'); }
+    catch(e){ if(e&&e.code==='declined') return; toast('No se pudo guardar el archivo en esta vista. Usa "Copiar lista".'); } return; }
+  const blob=data instanceof Blob?new Blob([data],{type:mime}):new Blob([data],{type:mime});
+  const url=URL.createObjectURL(blob); const a=document.createElement('a');
+  a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000); toast('Archivo guardado en Descargas');
+}
+async function shareFile(){
+  if(!state.pts.length){ toast('Primero abre un archivo con puntos.'); return; }
+  const f=exportFile(); if(!f) return;
+  if(window.Estacion){ window.Estacion.shareFile(f.name, await toB64(f.data), f.mime); return; }
+  try{
+    const file=new File([f.data], f.name, {type:f.mime});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:f.name}); return; }
+  }catch(e){ if(e&&e.name==='AbortError') return; }
+  toast('Aquí no se puede compartir directo. Usa "Guardar archivo" y súbelo a tu nube.');
+}
+$('#shareBtn').onclick=shareFile;
+$('#csvBtn').onclick=()=>{ if(!state.pts.length){ toast('Primero abre un archivo con puntos.'); return; } const f=exportFile(); if(f) offer(f.name,f.data,f.mime); };
+$('#dxfBtn').onclick=()=>{ if(!state.pts.length){ toast('Primero abre un archivo con puntos.'); return; } const dxf=new TextEncoder().encode(dxfText()); offer(baseName()+'_dxf.zip', zipStore(baseName()+'.dxf', dxf), 'application/zip'); };
+function copyText(txt, okMsg){
+  if(window.Estacion){ window.Estacion.copy(txt); toast(okMsg); return; }
+  const fallback=()=>{ const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(e){} ta.remove(); toast(ok?okMsg:'No se pudo copiar automáticamente en esta vista.'); };
+  try{ navigator.clipboard.writeText(txt).then(()=>toast(okMsg),fallback); }catch(e){ fallback(); }
+}
+$('#copyBtn').onclick=()=>{ if(!state.pts.length){ toast('Primero abre un archivo con puntos.'); return; } copyText(exportText('tab'),'Lista copiada: pégala en WhatsApp, Excel o correo'); };
+try{ const f=localStorage.getItem('bajada-fmt'); if(f) $('#outFmt').value=f; }catch(e){}
+$('#outFmt').addEventListener('change',e=>{ try{ localStorage.setItem('bajada-fmt',e.target.value); }catch(_){} });
+try{ const d=localStorage.getItem('bajada-dec'); if(d) $('#outDec').value=d; }catch(e){}
+try{ const u=localStorage.getItem('bajada-uni'); if(u) $('#outUni').value=u; }catch(e){}
+$('#outUni').addEventListener('change',e=>{ try{ localStorage.setItem('bajada-uni',e.target.value); }catch(_){} if(e.target.value!=='m') toast('Los archivos se exportarán en '+UNIDADES[e.target.value].t.toLowerCase().replace(/ \(.*\)/,'')); });
+$('#outDec').addEventListener('change',e=>{ try{ localStorage.setItem('bajada-dec',e.target.value); }catch(_){} });
+
+/* ---------- en vivo (solo en la app Android) ---------- */
+const BT = window.Estacion || null;
+const DEF_SETUP={n0:'',e0:'',z0:'',hi:'',hr:'',next:'1',ang:'auto',ord:'auto',desc:''};
+let setup=Object.assign({},DEF_SETUP);
+try{ Object.assign(setup, JSON.parse(localStorage.getItem('bajada-setup')||'{}')); }catch(e){}
+const rawLog=[]; let liveDevice=''; let geocom='';
+function saveSetup(){ try{ localStorage.setItem('bajada-setup',JSON.stringify(setup)); }catch(e){} }
+function sv(k){ const v=num(setup[k]); return isNaN(v)?0:v; }
+
+/* ángulos */
+function dmsToDeg(x){ const s=x<0?-1:1; x=Math.abs(x); const d=Math.floor(x+1e-12); const m=Math.floor((x-d)*100+1e-9); const sec=((x-d)*100-m)*100; return s*(d+m/60+sec/3600); }
+function toRad(val, unit){
+  if(unit==='gon') return val*Math.PI/200;
+  if(unit==='deg') return val*Math.PI/180;
+  if(unit==='mil') return val*Math.PI/3200;
+  return dmsToDeg(val)*Math.PI/180;
+}
+function angUnit(fallback){ return setup.ang==='auto'?fallback:setup.ang; }
+
+/* GSI en vivo: coordenadas u observaciones */
+function gsiAngle(data,u){
+  const v=parseInt(data,10); if(isNaN(v)) return NaN;
+  if(u==='2') return v/100000*Math.PI/200;
+  if(u==='3') return v/100000*Math.PI/180;
+  if(u==='5') return v/10000*Math.PI/3200;
+  if(u==='4'){ const sec=(v%1000)/10, min=Math.floor(v/1000)%100, deg=Math.floor(v/100000); return (deg+min/60+sec/3600)*Math.PI/180; }
+  return toRad(v/100000, angUnit('gon'));
+}
+function liveGSI(t){
+  const o={}; let any=false;
+  t.replace(/^\*/,'').split(/\s+/).forEach(w=>{
+    const m=/^(\d{2})([\d.]{3})([\d.])([+-])(\S+)$/.exec(w); if(!m) return; any=true;
+    const wi=m[1], u=m[3], sg=m[4]==='-'?-1:1, d=m[5], len=()=>gsiMetros(d,u,sg);
+    if(wi==='11') o.p=d.replace(/^0+(?=.)/,'');
+    else if(wi==='71') o.d=d.replace(/^0+(?=\D)/,'');
+    else if(wi==='21') o.hz=gsiAngle(d,u);
+    else if(wi==='22') o.v=gsiAngle(d,u);
+    else if(wi==='31') o.sd=len();
+    else if(wi==='32') o.hd=len();
+    else if(wi==='33') o.dz=len();
+    else if(wi==='81') o.e=len(); else if(wi==='82') o.n=len(); else if(wi==='83') o.z=len();
+    else if(wi==='84') setup.e0=f3(len()); else if(wi==='85') setup.n0=f3(len()); else if(wi==='86') setup.z0=f3(len());
+    else if(wi==='87') setup.hr=f3(len()); else if(wi==='88') setup.hi=f3(len());
+  });
+  return any?o:null;
+}
+function liveSDR(t){
+  const r=t.slice(4);
+  if(/^08/.test(t)){
+    if(r.length>=64 && !isNaN(num(r.slice(16,32)))) return {p:r.slice(0,16).trim(),n:num(r.slice(16,32)),e:num(r.slice(32,48)),z:num(r.slice(48,64)),d:r.slice(64).trim()};
+    return {p:r.slice(0,4).trim(),n:num(r.slice(4,14)),e:num(r.slice(14,24)),z:num(r.slice(24,34)),d:r.slice(34).trim()};
+  }
+  if(/^09/.test(t)){
+    const u=angUnit('deg'); let o;
+    if(r.length>=80 && !isNaN(num(r.slice(32,48)))) o={p:r.slice(16,32).trim(),sd:num(r.slice(32,48)),v:num(r.slice(48,64)),hz:num(r.slice(64,80)),d:r.slice(80).trim()};
+    else o={p:r.slice(4,8).trim(),sd:num(r.slice(8,18)),v:num(r.slice(18,28)),hz:num(r.slice(28,38)),d:r.slice(38).trim()};
+    if(isNaN(o.sd)||isNaN(o.hz)) return null;
+    o.v=isNaN(o.v)?Math.PI/2:toRad(o.v,u); o.hz=toRad(o.hz,u); return o;
+  }
+  return null;
+}
+function liveDelim(t){
+  const tok=t.split(/[,;\t|]|\s+/).map(x=>x.trim());
+  if(tok.length<3) return null;
+  const nums=[]; const text=[]; let p=null;
+  tok.forEach((x,i)=>{ const v=num(x); if(i===0 && tok.length>=4){ p=x; return; } if(!isNaN(v)) nums.push(v); else if(x) text.push(x); });
+  if(nums.length<2) return null;
+  let [a,b,c]=nums; let n,e;
+  if(!p && Math.abs(a)<1e5 && Math.abs(b)<1e5) return null;
+  if(Math.abs(a)>=1e6 && Math.abs(b)<1e6){ n=a; e=b; }
+  else if(Math.abs(b)>=1e6 && Math.abs(a)<1e6){ n=b; e=a; }
+  else if(setup.ord==='ENZ'){ e=a; n=b; } else { n=a; e=b; }
+  return {p:p||'', n, e, z:c==null?null:c, d:text.join(' ')};
+}
+function fromObs(o){
+  let hd=o.hd, dz=o.dz;
+  const v=o.v==null||isNaN(o.v)?Math.PI/2:o.v;
+  if(o.sd!=null && !isNaN(o.sd)){ hd=o.sd*Math.sin(v); dz=o.sd*Math.cos(v); }
+  else if(hd!=null && dz==null){ dz=Math.abs(Math.tan(v))>1e-9?hd/Math.tan(v):0; }
+  if(hd==null||isNaN(hd)||o.hz==null||isNaN(o.hz)) return null;
+  return {p:o.p||'', d:o.d||'', n:sv('n0')+hd*Math.cos(o.hz), e:sv('e0')+hd*Math.sin(o.hz), z:sv('z0')+sv('hi')+(dz||0)-sv('hr'), obs:true};
+}
+function parseLive(line){
+  const t=line.replace(/[\x00-\x08\x0B-\x1F]/g,'').trim(); if(!t) return null;
+  if(t.charAt(0)==='$') return window.GNSS?window.GNSS.linea(t):null; // receptor GNSS (NMEA): js/ui/gnss-vivo.js
+  if(/^%R1P/.test(t)){
+    const parts=(t.split(':')[1]||'').split(',').map(Number);
+    if(parts[0]!==0){ toast('La estación no pudo medir (código '+parts[0]+'). Revisa que apunte al prisma.'); geocom=''; return null; }
+    if(geocom==='measure'){ geocom='get'; BT&&BT.write('%R1Q,2108:5000,1\r\n'); return null; }
+    if(geocom==='get' && parts.length>=4){ geocom=''; return fromObs({hz:parts[1], v:parts[2], sd:parts[3]}); }
+    return null;
+  }
+  if(/(^|\s)\*?\d{2}[\d.]{4}[+-]\S+/.test(t)){ const o=liveGSI(t); if(o){ if(o.n!=null&&o.e!=null) return o; return fromObs(o); } }
+  if(/^0[89][A-Z][A-Z0-9]/.test(t)){ const o=liveSDR(t); if(o){ return o.sd!=null?fromObs(o):(isNaN(o.n)?null:o); } }
+  return liveDelim(t);
+}
+function addLivePoint(r){
+  if(state.sample || !state.pts.length){
+    const d=new Date(); const pad=x=>String(x).padStart(2,'0');
+    state.name='Levantamiento_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes());
+    state.fmt='En vivo'; state.rows=null; state.pts=[]; state.sample=false; state.note=''; state.usedOrder=''; state.campo=null; state.landxml=null;
+  }
+  let id=r.p;
+  if(!id){ id=String(setup.next||'1'); }
+  const k=parseInt(id,10); setup.next=String(isNaN(k)?(parseInt(setup.next,10)||1)+1:k+1); saveSetup();
+  if($('#nextPt')) $('#nextPt').value=setup.next;
+  const pt={p:id, n:r.n, e:r.e, z:(r.z==null||isNaN(r.z))?null:r.z, d:r.d||setup.desc||''};
+  state.pts.push(pt); state.sel=state.pts.length-1; save(); render();
+  $('#lastPt').innerHTML='<span class="eyebrow">Último punto'+(r.obs?' · calculado desde ángulos y distancia':'')+'</span><b>'+esc(pt.p)+'</b><span>N '+f3(pt.n)+' · E '+f3(pt.e)+(pt.z!=null?' · Z '+f3(pt.z):'')+(pt.d?' · '+esc(pt.d):'')+'</span>';
+  $('#lastPt').classList.remove('flash'); void $('#lastPt').offsetWidth; $('#lastPt').classList.add('flash');
+  try{ navigator.vibrate&&navigator.vibrate(60); }catch(e){}
+}
+function logRaw(line){
+  rawLog.push(line); if(rawLog.length>400) rawLog.shift();
+  const el=$('#rawLog'); if(el) el.textContent=rawLog.slice(-40).join('\n');
+}
+function setBt(st,msg){
+  const c=$('#btState'); const conn=st==='connected';
+  c.textContent=msg||({connected:'Conectado',connecting:'Conectando…',disconnected:'Desconectado',error:'Error'}[st]||st);
+  c.className='chip'+(conn?' ok':(st==='error'?' warn':''));
+  $('#btOff').hidden=!conn; $('#btMeasure').hidden=!conn; $('#btPick').hidden=conn||st==='connecting';
+  if(conn) $('#btList').hidden=true;
+}
+window.onBtStatus=function(st,msg){
+  if(st==='permission_granted'){ showDevices(); return; }
+  if(st==='connected'){ liveDevice=msg||''; setBt('connected','Conectado a '+(msg||'la estación')); toast('Conectado. Mide un punto en la estación.'); return; }
+  if(st==='error'){ setBt('error','Sin conexión'); toast(msg||'No se pudo conectar.'); return; }
+  setBt(st,msg);
+};
+window.onBtLine=function(line){
+  logRaw(line);
+  let r=null; try{ r=parseLive(line); }catch(e){}
+  if(!r || isNaN(r.n) || isNaN(r.e)) return;
+  // aviso de cada medida (replanteo en vivo, js/ui/calc-replanteo.js); si lo cancela, no se guarda en la libreta
+  if(document.dispatchEvent(new CustomEvent('bajada:medida',{detail:r,cancelable:true}))) addLivePoint(r);
+};
+function showDevices(){
+  let res; try{ res=JSON.parse(BT.listPaired()); }catch(e){ res={error:'No se pudo leer la lista de equipos.'}; }
+  const box=$('#btList'); box.hidden=false; box.innerHTML='';
+  if(res.error){ box.innerHTML='<p class="hint">'+esc(res.error)+'</p>'; return; }
+  if(!res.length){ box.innerHTML='<p class="hint">No hay equipos vinculados. Enciende el Bluetooth de la estación, vincúlala en Ajustes del teléfono → Bluetooth y vuelve aquí.</p>'; return; }
+  const p=document.createElement('p'); p.className='hint'; p.textContent='Elige tu estación o libreta:'; box.appendChild(p);
+  res.forEach(d=>{ const b=document.createElement('button'); b.type='button'; b.className='dev';
+    b.innerHTML='<b>'+esc(d.name||'Sin nombre')+'</b><span>'+esc(d.address)+'</span>';
+    b.onclick=()=>{ setBt('connecting'); BT.connect(d.address); }; box.appendChild(b); });
+}
+if(BT){
+  $('#live').hidden=false;
+  document.querySelector('.import').before($('#live'));
+  document.querySelectorAll('.only-web').forEach(e=>e.hidden=true);
+  setBt('disconnected');
+  $('#btPick').onclick=showDevices;
+  $('#btOff').onclick=()=>{ BT.disconnect(); setBt('disconnected'); };
+  $('#btMeasure').onclick=()=>{ geocom='measure'; BT.write('%R1Q,2008:1,1\r\n'); toast('Midiendo…'); };
+  $('#btNew').onclick=()=>{
+    if(!state.pts.length||state.sample){ state.sample=true; state.pts=[]; render(); toast('Listo para un levantamiento nuevo'); return; }
+    const prev={pts:state.pts,name:state.name,fmt:state.fmt,rows:state.rows,sample:state.sample};
+    state.pts=[]; state.rows=null; state.sample=true; state.name=''; save(); render();
+    toast('Lista vaciada', ()=>{ Object.assign(state,prev); save(); render(); });
+  };
+  const fields={n0:'#stN',e0:'#stE',z0:'#stZ',hi:'#stHI',hr:'#stHR',next:'#nextPt',ang:'#angU',ord:'#ordLive',desc:'#descDef'};
+  Object.entries(fields).forEach(([k,sel])=>{ const el=$(sel); el.value=setup[k]??''; el.addEventListener('input',()=>{ setup[k]=el.value; saveSetup(); }); el.addEventListener('change',()=>{ setup[k]=el.value; saveSetup(); }); });
+  $('#rawCopy').onclick=()=>copyText('Equipo: '+liveDevice+'\n'+rawLog.join('\n'),'Registro copiado. Pégalo en el chat para revisarlo.');
+}
+
+function dxfText(){
+  const P=puntosSalida(), f=UNIDADES[uniSalida()].f; // el dibujo sale en la unidad de Exportar
+  const b=bounds(); const ext=Math.max(b.maxE-b.minE,b.maxN-b.minN,1)/f; const h=+(ext/120).toFixed(3)||0.5;
+  const L=['0','SECTION','2','ENTITIES'];
+  const t=(layer,x,y,z,txt)=>L.push('0','TEXT','8',layer,'10',x.toFixed(4),'20',y.toFixed(4),'30',z.toFixed(4),'40',String(h),'1',String(txt).replace(/[\r\n]/g,' '));
+  P.forEach(p=>{ const z=p.z??0;
+    L.push('0','POINT','8','PUNTOS','10',p.e.toFixed(4),'20',p.n.toFixed(4),'30',z.toFixed(4));
+    t('NUMEROS',p.e+h*0.6,p.n+h*0.6,z,p.p);
+    if(p.d) t('DESCRIPCION',p.e+h*0.6,p.n-h*1.4,z,p.d);
+    if(p.z!=null) t('ELEVACION',p.e+h*0.6,p.n-(p.d?h*3.2:h*1.4),z,f3(p.z));
+  });
+  if(window.Lineas) Array.prototype.push.apply(L,window.Lineas.dxf(P)); // polilíneas por código, una capa por código
+  (state.dibujo||[]).forEach(l=>{ // las líneas del dibujo que se abrió (DXF), en su misma capa
+    L.push('0','LWPOLYLINE','8',String(l.capa||'0').replace(/[\r\n]/g,' '),'90',String(l.v.length),'70','0');
+    l.v.forEach(q=>L.push('10',(q.e/f).toFixed(4),'20',(q.n/f).toFixed(4)));
+  });
+  L.push('0','ENDSEC','0','EOF'); return L.join('\r\n')+'\r\n';
+}
+const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u){ let c=0xFFFFFFFF; for(let i=0;i<u.length;i++) c=CRC[(c^u[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipStore(name,data){
+  const nm=new TextEncoder().encode(name), crc=crc32(data), sz=data.length;
+  const lh=new DataView(new ArrayBuffer(30)); lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(8,0,true); lh.setUint16(10,0,true); lh.setUint16(12,0x21,true); lh.setUint32(14,crc,true); lh.setUint32(18,sz,true); lh.setUint32(22,sz,true); lh.setUint16(26,nm.length,true); lh.setUint16(28,0,true);
+  const ch=new DataView(new ArrayBuffer(46)); ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true); ch.setUint16(10,0,true); ch.setUint16(12,0,true); ch.setUint16(14,0x21,true); ch.setUint32(16,crc,true); ch.setUint32(20,sz,true); ch.setUint32(24,sz,true); ch.setUint16(28,nm.length,true); ch.setUint16(30,0,true); ch.setUint16(32,0,true); ch.setUint16(34,0,true); ch.setUint16(36,0,true); ch.setUint32(38,0,true); ch.setUint32(42,0,true);
+  const cdOff=30+nm.length+sz, cdSize=46+nm.length;
+  const end=new DataView(new ArrayBuffer(22)); end.setUint32(0,0x06054b50,true); end.setUint16(8,1,true); end.setUint16(10,1,true); end.setUint32(12,cdSize,true); end.setUint32(16,cdOff,true);
+  return new Blob([lh.buffer,nm,data,ch.buffer,nm,end.buffer]);
+}
+
+/* ---------- conexión con el menú Cálculos (js/ui/calculos.js) ---------- */
+window.Bajada={
+  puntos:()=>state.pts,
+  copiar:(txt,msg)=>copyText(txt,msg),
+  aviso:msg=>toast(msg),
+  cargarTexto:(texto,nombre,esEjemplo)=>load(texto,nombre,esEjemplo),
+  redibujar:()=>renderPlot(),
+  // Cambia las coordenadas de todos los puntos con fn(p) → {n, e}; el aviso trae "Deshacer".
+  deshacer:()=>deshacer(), rehacer:()=>rehacer(),
+  transformarPuntos:(fn,aviso)=>{
+    const antes=state.pts.map(p=>Object.assign({},p));
+    state.pts=state.pts.map(p=>{ const q=fn(p); const r=Object.assign({},p,{n:q.n,e:q.e}); if(q.z!==undefined) r.z=q.z; if(q.n!==p.n||q.e!==p.e){ delete r.txt; delete r.orig; } return r; }); // el texto original ya no aplica (si solo cambia la elevación, el de N y E sigue sirviendo)
+    const dibAntes=state.dibujo?JSON.parse(JSON.stringify(state.dibujo)):null;
+    if(state.dibujo) state.dibujo=state.dibujo.map(l=>Object.assign({},l,{v:l.v.map(q=>{ const t=fn(q); return {n:t.n,e:t.e,z:t.z!==undefined?t.z:q.z}; })}));
+    const lxAntes=state.landxml; if(state.landxml) state.landxml=moverLandxml(landxmlEnMetros(),fn);
+    save(); render(); toast(aviso||'Coordenadas transformadas', ()=>{ state.pts=antes; state.dibujo=dibAntes; state.landxml=lxAntes; save(); render(); });
+  },
+  guardar:(nombre,datos,mime)=>offer(nombre,datos instanceof Blob?datos:new Blob([datos],{type:mime}),mime,true),
+  // un archivo de texto dentro de un .zip (como el DXF de la libreta), p. ej. el DXF de curvas de nivel
+  guardarZip:(nombreZip,nombreArchivo,texto)=>offer(nombreZip,zipStore(nombreArchivo,new TextEncoder().encode(texto)),'application/zip',true),
+  // Libreta de campo (js/ui/calc-campo.js): la leída del archivo y cambiarla por los puntos recalculados
+  // líneas del dibujo que se abrió (DXF): {capa, v: [{n, e}]}[] (plano de entrega)
+  dibujo:()=>state.dibujo||[],
+  campo:()=>state.campo||null,
+  // LandXML abierto: {superficies, ejes, predios, avisos} ya en metros (js/lectores/landxml.js); null si no hay
+  landxml:()=>landxmlEnMetros(),
+  aplicarCampo:(campo,pts,aviso,nota)=>{
+    state.campo=campo; state.pts=pts; if(nota!=null) state.note=nota; state.sel=null; state.rows=null; aplicarUnidad(true);
+    save(); render(); toast(aviso||'Libreta recalculada', ()=>deshacer());
+  },
+  agregar:p=>{
+    if(state.sample || !state.name){ state.sample=false; state.name=state.name||'Puntos calculados'; state.fmt=state.fmt||'Cálculos'; }
+    state.pts.push(p); state.sel=state.pts.length-1; save(); render();
+  }
+};
+
+/* ---------- inicio ---------- */
+let restored=false;
+// Abre con lo último que se trabajó; la primera vez abre vacía. El ejemplo solo se restaura si están
+// explorándolo después del tutorial (modo ejemplo: existe 'bajada-tutorial-respaldo'; se quita con "Terminar").
+try{ const s=JSON.parse(localStorage.getItem('bajada-v1')||'null'); const modoEjemplo=localStorage.getItem('bajada-tutorial-respaldo')!=null;
+  if(s&&s.pts&&(s.pts.length||s.campo||s.landxml)&&(!s.sample||modoEjemplo)){ Object.assign(state,s); restored=true; } }catch(e){}
+render();
+historia.ultimo=foto();
+$('#deshacerBtn').onclick=deshacer; $('#rehacerBtn').onclick=rehacer;
+document.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey) || e.altKey) return;
+  const t=e.target, escribiendo=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);
+  if(escribiendo) return; // dentro de una casilla, Ctrl+Z deshace lo que se escribe
+  const k=e.key.toLowerCase();
+  if(k==='z'&&!e.shiftKey){ e.preventDefault(); deshacer(); }
+  else if(k==='y'||(k==='z'&&e.shiftKey)){ e.preventDefault(); rehacer(); }
+});
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
+})();
+</script>
+<script src="js/cogo/angulos.js"></script>
+<script src="js/cogo/rumbo-azimut.js"></script>
+<script src="js/cogo/inversa.js"></script>
+<script src="js/cogo/radiacion.js"></script>
+<script src="js/cogo/intersecciones.js"></script>
+<script src="js/cogo/poligonal.js"></script>
+<script src="js/cogo/poligonal-mc.js"></script>
+<script src="js/cogo/cuadro.js"></script>
+<script src="js/cogo/plano.js"></script>
+<script src="js/cogo/utm.js"></script>
+<script src="js/cogo/nmea.js"></script>
+<script src="js/cogo/curvas.js"></script>
+<script src="js/cogo/division.js"></script>
+<script src="js/cogo/codigos.js"></script>
+<script src="js/cogo/transformacion.js"></script>
+<script src="js/cogo/estacion-libre.js"></script>
+<script src="js/cogo/nivelacion.js"></script>
+<script src="js/cogo/linea.js"></script>
+<script src="js/cogo/formatos.js"></script>
+<script src="js/cogo/superficie.js"></script>
+<script src="js/cogo/alineamiento.js"></script>
+<script src="js/cogo/perfiles.js"></script>
+<script src="js/cogo/replanteo.js"></script>
+<script src="js/cogo/observaciones.js"></script>
+<script src="js/lectores/dxf.js"></script>
+<script src="js/lectores/campo.js"></script>
+<script src="js/lectores/landxml.js"></script>
+<script src="js/lectores/estaciones.js"></script>
+<script src="js/datos/zonas-utm.js"></script>
+<script src="js/lib/pdf.js"></script>
+<script src="js/lib/ntrip.js"></script>
+<script src="js/ui/lineas.js"></script>
+<script src="js/ui/internet.js"></script>
+<script src="js/ui/gnss-vivo.js"></script>
+<script src="js/ui/exportar-mas.js"></script>
+<script src="js/ui/trabajos.js"></script>
+<script src="js/ui/calculos.js"></script>
+<script src="js/ui/calc-inversa.js"></script>
+<script src="js/ui/calc-radiacion.js"></script>
+<script src="js/ui/calc-intersecciones.js"></script>
+<script src="js/ui/calc-campo.js"></script>
+<script src="js/ui/calc-estacion-libre.js"></script>
+<script src="js/ui/calc-nivelacion.js"></script>
+<script src="js/ui/calc-linea.js"></script>
+<script src="js/ui/calc-superficie.js"></script>
+<script src="js/ui/calc-replanteo.js"></script>
+<script src="js/ui/calc-poligonal.js"></script>
+<script src="js/ui/calc-curvas.js"></script>
+<script src="js/ui/calc-perfiles.js"></script>
+<script src="js/ui/calc-division.js"></script>
+<script src="js/ui/cuadro-pdf.js"></script>
+<script src="js/ui/calc-cuadro.js"></script>
+<script src="js/ui/plano-hoja.js"></script>
+<script src="js/ui/calc-plano.js"></script>
+<script src="js/ui/calc-rumbo.js"></script>
+<script src="js/ui/calc-gms.js"></script>
+<script src="js/ui/calc-utm.js"></script>
+<script src="js/ui/calc-transformacion.js"></script>
+<script src="js/ui/tutorial.js"></script>
+<script src="js/ui/movil.js"></script>
+</body>
+</html>

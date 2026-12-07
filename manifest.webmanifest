@@ -1,0 +1,17 @@
+{
+  "name": "Bajada de Puntos",
+  "short_name": "Bajada Ptos",
+  "description": "Lee el archivo de coordenadas de cualquier estación total y conviértelo en lista, croquis, CSV o DXF.",
+  "lang": "es-MX",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ECEFF3",
+  "theme_color": "#0E2747",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
