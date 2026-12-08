@@ -184,7 +184,12 @@ jobs:
           ls "$W"
           if [ -z "$LLAVE" ]; then echo "Falta el secreto ANDROID_KEYSTORE (la llave con que se firma el APK)."; exit 1; fi
           # sin espacios ni saltos de línea que se cuelan al pegarla en GitHub
-          printf '%s' "$LLAVE" | tr -d ' \r\n\t' | base64 -d > android/app/fixed-debug.keystore || { echo "El secreto ANDROID_KEYSTORE no es texto base64 válido."; exit 1; }
+          LIMPIA=$(printf '%s' "$LLAVE" | tr -d ' \r\n\t')
+          if ! printf '%s' "$LIMPIA" | base64 -d > android/app/fixed-debug.keystore 2> /dev/null; then
+            # sin mostrar la llave: cuánto mide (la buena mide 3556) y cuántos caracteres no son de base64
+            echo "El secreto ANDROID_KEYSTORE no es texto base64 válido: mide ${#LIMPIA} caracteres (la llave mide 3556) y tiene $(printf '%s' "$LIMPIA" | tr -d 'A-Za-z0-9+/=' | wc -c) que no son de base64."
+            exit 1
+          fi
           # que sea la llave de siempre (si no, el APK nuevo no se instalaría encima del que ya tienen)
           echo "$HUELLA  android/app/fixed-debug.keystore" | sha256sum -c - || { echo "El secreto ANDROID_KEYSTORE no es la llave de siempre (fixed-debug.keystore)."; exit 1; }
 
