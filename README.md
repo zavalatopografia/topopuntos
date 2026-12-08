@@ -161,6 +161,10 @@ Los archivos de cada versión están en **[Releases](https://github.com/zavalato
 
 ## Lo nuevo
 
+### 1.0.3 · Otro arreglo de seguridad (2026-12-07)
+
+- Se cerró otra forma de usar un enlace preparado para meter trabajos falsos en tu app. No hace falta que hagas nada.
+
 ### 1.0.2 · Arreglo de seguridad (2026-12-07)
 
 - Se cerró una falla con la que alguien podía meter trabajos falsos en tu app con un enlace preparado. Si te llega un enlace raro a TopoPuntos, no hace falta que hagas nada: ya no funciona.

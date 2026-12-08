@@ -22,6 +22,12 @@
 
   var LISTA = [
     {
+      version: '1.0.3', fecha: '2026-12-07', titulo: 'Otro arreglo de seguridad',
+      cambios: [
+        'Se cerró otra forma de usar un enlace preparado para meter trabajos falsos en tu app. No hace falta que hagas nada.'
+      ]
+    },
+    {
       version: '1.0.2', fecha: '2026-12-07', titulo: 'Arreglo de seguridad',
       cambios: [
         'Se cerró una falla con la que alguien podía meter trabajos falsos en tu app con un enlace preparado. Si te llega un enlace raro a TopoPuntos, no hace falta que hagas nada: ya no funciona.',

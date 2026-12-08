@@ -95,7 +95,10 @@
     var origen = ''; try { origen = new URL(w.document.referrer).origin; } catch (e) { origen = ''; }
     var vieja = VIEJAS[origen];
     var m = /^#mudanza=([a-z0-9]+)\.(\d+)\.(\d+)\.(.*)$/i.exec(h);
-    if (!vieja || !m) { w.history.replaceState(null, '', limpia); return; }   // no viene de la dirección vieja: se ignora
+    // La página vieja siempre manda a la página principal (…/topopuntos/#mudanza=…). Si llega a una dirección rara
+    // (…/topopuntos//, con diagonales dobles) no la mandó ella: alguien está jugando con el enlace.
+    var rara = /\/\//.test(w.location.pathname || '');
+    if (!vieja || !m || rara) { w.history.replaceState(null, '', limpia.replace(/\/{2,}/g, '/')); return; }   // no viene de la dirección vieja: se ignora
     var id = m[1], parte = +m[2], partes = +m[3], ss = w.sessionStorage;
     // ¿aquí no había nada? Se anota en la primera vuelta: entre vuelta y vuelta la app ya escribe sus claves
     if (ss.getItem(MEMORIA + id + '-vacio') == null) ss.setItem(MEMORIA + id + '-vacio', claves(w.localStorage).length ? '0' : '1');
