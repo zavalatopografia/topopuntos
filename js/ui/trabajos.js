@@ -245,7 +245,7 @@
       var t = actual(), n = (B().puntos && B().puntos().length) || 0;
       var fondo = document.createElement('div');
       fondo.className = 'trabajos-pregunta';
-      fondo.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px');
+      fondo.setAttribute('style', 'position:fixed;inset:0;background:var(--velo);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px');
       fondo.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-labelledby="tpTit" style="max-width:520px;width:100%;margin:0">' +
         '<h2 id="tpTit" style="margin-top:0">¿Dónde pongo los puntos de ' + esc(archivo) + '?</h2>' +
         '<p class="hint">Ahora está abierto el trabajo «' + esc(t.nombre) + '» con ' + n + ' puntos.</p>' +
@@ -273,7 +273,7 @@
       var t = actual(), nunca = !t.guardado;
       var fondo = document.createElement('div');
       fondo.className = 'trabajos-pregunta';
-      fondo.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px');
+      fondo.setAttribute('style', 'position:fixed;inset:0;background:var(--velo);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px');
       fondo.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-labelledby="tgTit" style="max-width:480px;width:100%;margin:0">' +
         '<h2 id="tgTit" style="margin-top:0">¿Guardar los cambios de «' + esc(t.nombre) + '»?</h2>' +
         '<p class="hint">' + esc(titulo) + ': si no los guardas, se pierden.</p>' +

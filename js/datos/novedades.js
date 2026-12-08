@@ -22,6 +22,15 @@
 
   var LISTA = [
     {
+      version: '1.1.0', fecha: '2026-12-08', titulo: 'Nueva imagen',
+      cambios: [
+        'La app ahora es color crema, más cálida y fácil de leer a la luz del día. El croquis sigue negro como en AutoCAD.',
+        'Curvas de nivel tenues detrás del título, como en un plano.',
+        'Al abrir una ventana (Trabajos, Convertir archivos, Novedades) o al elegir un archivo, lo de atrás se difumina.',
+        'En el tutorial, lo que no es parte del paso se difumina y lo resaltado queda nítido.'
+      ]
+    },
+    {
       version: '1.0.4', fecha: '2026-12-07', titulo: 'Arreglos de seguridad',
       cambios: [
         'Programa de escritorio: la app solo lee sus propios archivos; ya no puede abrir otros archivos de la computadora ni conectarse a internet.',

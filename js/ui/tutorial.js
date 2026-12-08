@@ -270,6 +270,17 @@
     if (sig) sig.focus({ preventScroll: true });
   }
 
+  /** Recorte del velo: toda la pantalla menos un rectángulo con esquinas redondas (lo resaltado queda nítido). */
+  function hueco(W, H, x1, y1, x2, y2, rad) {
+    var n = function (v) { return Math.round(v * 10) / 10; };
+    rad = Math.max(0, Math.min(rad, (x2 - x1) / 2, (y2 - y1) / 2));
+    return 'path(evenodd, "M0 0H' + n(W) + 'V' + n(H) + 'H0Z' +
+      'M' + n(x1 + rad) + ' ' + n(y1) + 'H' + n(x2 - rad) + 'A' + rad + ' ' + rad + ' 0 0 1 ' + n(x2) + ' ' + n(y1 + rad) +
+      'V' + n(y2 - rad) + 'A' + rad + ' ' + rad + ' 0 0 1 ' + n(x2 - rad) + ' ' + n(y2) +
+      'H' + n(x1 + rad) + 'A' + rad + ' ' + rad + ' 0 0 1 ' + n(x1) + ' ' + n(y2 - rad) +
+      'V' + n(y1 + rad) + 'A' + rad + ' ' + rad + ' 0 0 1 ' + n(x1 + rad) + ' ' + n(y1) + 'Z")';
+  }
+
   function acomodar() {
     if (!tarjeta) return;
     var p = PASOS[paso], el = objetivoActual();
@@ -283,17 +294,17 @@
     } else pulso.style.display = 'none';
 
     if (!el) {
-      foco.style.display = 'none'; tapa.classList.add('oscura');
+      foco.style.display = 'none'; tapa.style.clipPath = '';
       tarjeta.style.left = Math.max(12, (W - tarjeta.offsetWidth) / 2) + 'px';
       tarjeta.style.top = Math.max(12, (H - tarjeta.offsetHeight) / 2) + 'px';
       return;
     }
-    tapa.classList.remove('oscura');
     var r = el.getBoundingClientRect();
     var top = Math.max(r.top - m, 4), bottom = Math.min(r.bottom + m, H - 4);
     foco.style.display = 'block';
     foco.style.left = (r.left - m) + 'px'; foco.style.top = top + 'px';
     foco.style.width = (r.width + 2 * m) + 'px'; foco.style.height = Math.max(bottom - top, 20) + 'px';
+    tapa.style.clipPath = hueco(W, H, r.left - m, top, r.right + m, Math.max(bottom, top + 20), 10);
     var tw = tarjeta.offsetWidth, th = tarjeta.offsetHeight;
     var x = Math.min(Math.max(12, r.left), W - tw - 12);
     var y = bottom + 12;

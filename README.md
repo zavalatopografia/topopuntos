@@ -161,6 +161,13 @@ Los archivos de cada versión están en **[Releases](https://github.com/zavalato
 
 ## Lo nuevo
 
+### 1.1.0 · Nueva imagen (2026-12-08)
+
+- La app ahora es color crema, más cálida y fácil de leer a la luz del día. El croquis sigue negro como en AutoCAD.
+- Curvas de nivel tenues detrás del título, como en un plano.
+- Al abrir una ventana (Trabajos, Convertir archivos, Novedades) o al elegir un archivo, lo de atrás se difumina.
+- En el tutorial, lo que no es parte del paso se difumina y lo resaltado queda nítido.
+
 ### 1.0.4 · Arreglos de seguridad (2026-12-07)
 
 - Programa de escritorio: la app solo lee sus propios archivos; ya no puede abrir otros archivos de la computadora ni conectarse a internet.

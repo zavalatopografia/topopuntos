@@ -21,7 +21,7 @@
 
   var css = document.createElement('style');
   css.textContent =
-    '.conv-fondo{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}' +
+    '.conv-fondo{position:fixed;inset:0;background:var(--velo);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}' +
     '.conv-fondo .panel{max-width:680px;width:100%;margin:0;max-height:calc(100dvh - 32px);overflow:auto;padding:18px 20px}' +
     '.conv-fondo h2{margin-top:0}' +
     '.conv-datos{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin:10px 0}' +

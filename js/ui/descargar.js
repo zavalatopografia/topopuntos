@@ -75,7 +75,7 @@
     var tuyo = sistema();
     var fondo = document.createElement('div');
     fondo.className = 'descargas-fondo';
-    fondo.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px');
+    fondo.setAttribute('style', 'position:fixed;inset:0;background:var(--velo);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px');
     var filas = ARCHIVOS.map(function (a) {
       return '<div class="desc-fila' + (a.sis === tuyo ? ' tuyo' : '') + '"><div><b>' + esc(a.nombre) + '</b> <span class="desc-det">' + esc(a.detalle) + '</span></div>' +
         '<a class="btn' + (a.sis === tuyo ? ' primary' : '') + '" data-internet href="' + esc(enlace(a.archivo)) + '" download>Descargar</a>' +

@@ -26,7 +26,7 @@
 
   var css = document.createElement('style');
   css.textContent =
-    '.nov-fondo{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}' +
+    '.nov-fondo{position:fixed;inset:0;background:var(--velo);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}' +
     '.nov-fondo .panel{max-width:620px;width:100%;margin:0;max-height:calc(100dvh - 32px);overflow:auto;padding:18px 20px}' +
     '.nov-fondo h2{margin-top:0}' +
     '.nov-fondo .nov-intro{margin:0 0 14px}' +

@@ -42,6 +42,17 @@ const CONFIG = () => path.join(app.getPath('userData'), 'escritorio.json');
 function leerConfig() { try { return JSON.parse(fs.readFileSync(CONFIG(), 'utf8')); } catch (e) { return {}; } }
 function guardarConfig(c) { try { fs.writeFileSync(CONFIG(), JSON.stringify(c)); } catch (e) { /* no es grave */ } }
 
+/** Difumina la app mientras hay un menú o una ventana del sistema abierta encima (js/ui/velo.js de la web). */
+function velo(puesto) {
+  if (ventana && !ventana.isDestroyed()) ventana.webContents.executeJavaScript(
+    'window.Velo&&window.Velo.' + (puesto ? 'poner' : 'quitar') + '()').catch(() => {});
+}
+/** Un aviso del sistema con la app difuminada detrás. */
+async function mensaje(opciones) {
+  velo(true);
+  try { return await dialog.showMessageBox(ventana, opciones); } finally { velo(false); }
+}
+
 function aviso(texto) {
   if (ventana && !ventana.isDestroyed()) ventana.webContents.executeJavaScript(
     'window.Bajada&&window.Bajada.aviso(' + JSON.stringify(texto) + ')').catch(() => {});
@@ -50,7 +61,7 @@ function aviso(texto) {
 function crearVentana() {
   ventana = new BrowserWindow({
     width: 1280, height: 860, minWidth: 360, minHeight: 480, show: false,
-    backgroundColor: '#1b2430', title: 'TopoPuntos',
+    backgroundColor: '#F3EEE5', title: 'TopoPuntos',
     icon: path.join(WWW, 'icon-512.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false,
       additionalArguments: ['--bajada-version=' + app.getVersion()] },
@@ -82,8 +93,11 @@ function crearVentana() {
       const c = leerConfig();
       const carpeta = c.carpeta && fs.existsSync(c.carpeta) ? c.carpeta : app.getPath('documents');
       item.setSaveDialogOptions({ title: 'Guardar archivo', defaultPath: path.join(carpeta, nombre), buttonLabel: 'Guardar' });
+      velo(true);   // la ventana de "Guardar como": se quita al elegir carpeta o al cancelar
+      item.once('updated', () => velo(false));
     }
     item.once('done', (ev, estado) => {
+      velo(false);
       if (estado === 'completed') {
         const ruta = item.getSavePath();
         if (!PRUEBA) guardarConfig(Object.assign(leerConfig(), { carpeta: path.dirname(ruta) }));
@@ -99,7 +113,7 @@ function crearVentana() {
 
 /** Si hay internet, pregunta a GitHub cuál es la versión más nueva; si es más nueva que esta, la app lo avisa. */
 async function buscarVersion(manual) {
-  if (!net.isOnline()) { if (manual) dialog.showMessageBox(ventana, { type: 'info', message: 'Necesitas internet para buscar una versión nueva.' }); return; }
+  if (!net.isOnline()) { if (manual) mensaje({ type: 'info', message: 'Necesitas internet para buscar una versión nueva.' }); return; }
   try {
     const r = await net.fetch('https://api.github.com/repos/' + REPO + '/releases/latest',
       { headers: { 'User-Agent': 'TopoPuntos', Accept: 'application/vnd.github+json' } });
@@ -109,9 +123,9 @@ async function buscarVersion(manual) {
     if (codigoVersion(etiqueta) > codigoVersion(esta)) {
       ventana.webContents.executeJavaScript('window.onVersionNueva&&window.onVersionNueva(' +
         JSON.stringify({ version: etiqueta.replace(/^v/, ''), actual: esta, url: DESCARGAS }) + ')').catch(() => {});
-    } else if (manual) dialog.showMessageBox(ventana, { type: 'info', message: 'Ya tienes la versión más nueva (' + esta + ').' });
+    } else if (manual) mensaje({ type: 'info', message: 'Ya tienes la versión más nueva (' + esta + ').' });
   } catch (e) {
-    if (manual) dialog.showMessageBox(ventana, { type: 'warning', message: 'No se pudo revisar si hay versión nueva. Intenta más tarde.' });
+    if (manual) mensaje({ type: 'warning', message: 'No se pudo revisar si hay versión nueva. Intenta más tarde.' });
   }
 }
 
@@ -135,12 +149,15 @@ function menu() {
       { label: 'Novedades', click: () => { if (ventana) ventana.webContents.executeJavaScript('window.Novedades&&window.Novedades.abrir()').catch(() => {}); } },
       { label: 'Buscar versión nueva', click: () => buscarVersion(true) },
       { label: 'Página de la app', click: () => shell.openExternal(PAGINA) },
-      ...(mac ? [] : [{ type: 'separator' }, { label: 'Acerca de TopoPuntos', click: () => dialog.showMessageBox(ventana, {
+      ...(mac ? [] : [{ type: 'separator' }, { label: 'Acerca de TopoPuntos', click: () => mensaje({
         type: 'info', title: 'TopoPuntos', message: 'TopoPuntos ' + app.getVersion(),
         detail: 'App de topografía gratuita. Funciona sin internet.\nHecha por Zavala Topografía.\n' + PAGINA }) }]),
     ] },
   ];
-  Menu.setApplicationMenu(Menu.buildFromTemplate(plantilla));
+  const barra = Menu.buildFromTemplate(plantilla);
+  // al abrir un menú (Archivo, Edición…) la app se difumina detrás, como con sus propias ventanas
+  barra.items.forEach((m) => { if (m.submenu) { m.submenu.on('menu-will-show', () => velo(true)); m.submenu.on('menu-will-close', () => velo(false)); } });
+  Menu.setApplicationMenu(barra);
 }
 
 app.whenReady().then(() => {

@@ -23,29 +23,31 @@ body{margin:0}
 img{max-width:100%}
 [hidden]{display:none!important}
 /* Layout: herramienta de campo — barra de importación arriba, croquis y libreta lado a lado en escritorio, apilados en el celular.
-   Colores de Zavala Topografía, discretos: base gris azulado, croquis azul marino, las cosas en azul y el naranja
-   al pasar el cursor o al seleccionar (--hot), y el triángulo naranja ▲ (vértice) como detalle chico. */
+   Colores: base crema cálida (blanco roto), las cosas en azul de Zavala Topografía, el naranja al pasar el cursor o al
+   seleccionar (--hot), el triángulo naranja ▲ (vértice) como detalle chico y el croquis negro como AutoCAD.
+   La crema es la de siempre, también con el sistema en modo oscuro; el modo oscuro queda en [data-theme="dark"]. */
 :root{
-  --bg:#EEF0F2; --surface:#FFFFFF; --sunk:#F6F7F8; --ink:#16202C; --muted:#5A6573; --line:#D3D8DE;
-  --accent:#1A3D6B; --accent-ink:#FFFFFF; --accent-soft:#E3ECF8; --accent-text:#1A3D6B; --mark:#1A3D6B; --danger:#C0263A;
-  --hot:#C24E0C; --hot-ink:#FFFFFF; --hot-soft:#FDEBDD;
+  --bg:#F3EEE5; --surface:#FBF8F3; --sunk:#F2ECE2; --ink:#1F242B; --muted:#6A6357; --line:#E2D9CB;
+  --accent:#1A3D6B; --accent-ink:#FFFFFF; --accent-soft:#E4EAF2; --accent-text:#1A3D6B; --mark:#1A3D6B; --danger:#B8243A;
+  --hot:#C24E0C; --hot-ink:#FFFFFF; --hot-soft:#FAE6D5;
   /* croquis: siempre fondo negro, como el espacio de dibujo de AutoCAD (igual en modo claro y oscuro) */
   --plot-bg:#000000; --plot-line:#1C232B; --plot-ink:#E8EDF3; --plot-muted:#8A949F; --plot-azul:#7FB0F0;
-  --res:#1A3D6B; --res-soft:#E8F0FE; --res-strong:#0E2747; --res-line:#C3D3EA;
+  --res:#1A3D6B; --res-soft:#EAEFF5; --res-strong:#0E2747; --res-line:#C9D5E4;
+  /* sombras tenues y cálidas (como papel sobre la mesa), y el velo difuminado detrás de ventanas y del tutorial */
+  --sombra:0 1px 2px rgba(74,56,30,.05),0 6px 18px -8px rgba(74,56,30,.12);
+  --sombra-alta:0 2px 6px rgba(40,30,15,.08),0 24px 60px -12px rgba(40,30,15,.35);
+  --velo:rgba(52,42,28,.26); --velo-filtro:blur(7px) saturate(.85);
+  --curvas:rgba(150,118,80,.42);
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0E1319; --surface:#151C25; --sunk:#111821; --ink:#E8EDF3; --muted:#97A3B1; --line:#27313D;
-  --accent:#2F6DB5; --accent-ink:#FFFFFF; --accent-soft:#1C3F6E; --accent-text:#7FB0F0; --mark:#7FB0F0; --danger:#F07380;
-  --hot:#F26A1B; --hot-ink:#FFFFFF; --hot-soft:#3A2618;
-  --res:#7FB0F0; --res-soft:#15243A; --res-strong:#C9DCF7; --res-line:#28436A; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0E1319; --surface:#151C25; --sunk:#111821; --ink:#E8EDF3; --muted:#97A3B1; --line:#27313D;
   --accent:#2F6DB5; --accent-ink:#FFFFFF; --accent-soft:#1C3F6E; --accent-text:#7FB0F0; --mark:#7FB0F0; --danger:#F07380;
   --hot:#F26A1B; --hot-ink:#FFFFFF; --hot-soft:#3A2618;
-  --res:#7FB0F0; --res-soft:#15243A; --res-strong:#C9DCF7; --res-line:#28436A; color-scheme:dark}
+  --res:#7FB0F0; --res-soft:#15243A; --res-strong:#C9DCF7; --res-line:#28436A;
+  --sombra:none; --sombra-alta:0 24px 60px -12px rgba(0,0,0,.6); --velo:rgba(4,8,12,.45); --curvas:rgba(127,176,240,.16); color-scheme:dark}
 
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:.9375rem;line-height:1.45;
@@ -55,7 +57,12 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:.93
 @media (min-width:1000px){.wrap{max-width:none}}
 @media (min-width:1500px){html{font-size:17px}}
 @media (min-width:1900px){html{font-size:18px}}
-header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;position:relative;isolation:isolate}
+/* curvas de nivel tenues detrás del encabezado, como en un plano (img/curvas-de-nivel.svg, de scripts/curvas-de-nivel.js);
+   el dibujo es la máscara y el color sale de la paleta */
+header.top::before{content:"";position:absolute;z-index:-1;top:-18px;bottom:-10px;left:25%;right:calc(-1 * max(16px,env(safe-area-inset-right,0px)));
+  pointer-events:none;background:var(--curvas);
+  -webkit-mask:url(img/curvas-de-nivel.svg) right center/auto 100% no-repeat;mask:url(img/curvas-de-nivel.svg) right center/auto 100% no-repeat}
 h1{font-family:var(--display);font-weight:700;font-size:2.3rem;line-height:1;margin:0;letter-spacing:.01em;text-wrap:balance}
 h1 span{color:var(--accent-text)}
 .sub{margin:4px 0 0;color:var(--muted);max-width:60ch}
@@ -68,11 +75,12 @@ header.top .eyebrow::before,.calc-grupo h3::before{content:"";display:inline-blo
 .credito a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
 .credito a:hover{border-bottom-color:var(--hot)}
 
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sombra)}
 .import{padding:14px;display:flex;flex-direction:column;gap:12px}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
 button,.btn{font:500 .95rem var(--body);border-radius:8px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);
-  padding:10px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+  padding:10px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px;
+  transition:border-color .15s ease,background-color .15s ease}
 button:hover,.btn:hover{border-color:var(--hot)}  /* las letras no cambian de color */
 button:disabled{opacity:.45;cursor:default;border-color:var(--line)}
 button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
@@ -239,10 +247,10 @@ code{font-family:var(--mono);font-size:.85em}
 .datos-leidos{margin:0;color:var(--muted);font-size:.85rem}
 /* Tutorial con ejemplo */
 .tutorial-btn{margin-left:auto;border-color:var(--mark);color:var(--mark);background:transparent}
-.tut-tapa{position:fixed;inset:0;z-index:40;pointer-events:none}
-.tut-tapa.oscura{background:rgba(6,10,8,.62)}
-.tut-foco{position:fixed;z-index:41;border:2px solid var(--mark);border-radius:10px;box-shadow:0 0 0 9999px rgba(6,10,8,.62);pointer-events:none;transition:all .18s ease-out}
-.tut-tarjeta{position:fixed;z-index:42;width:min(380px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+/* velo difuminado en todo menos en lo resaltado: tutorial.js le recorta un hueco (clip-path) donde está el foco */
+.tut-tapa{position:fixed;inset:0;z-index:40;pointer-events:none;background:var(--velo);-webkit-backdrop-filter:var(--velo-filtro);backdrop-filter:var(--velo-filtro)}
+.tut-foco{position:fixed;z-index:41;border:2px solid var(--mark);border-radius:10px;box-shadow:0 0 0 4px rgba(26,61,107,.14);pointer-events:none}
+.tut-tarjeta{position:fixed;z-index:42;width:min(380px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--sombra-alta)}
 .tut-tarjeta h3{font-family:var(--display);font-size:1.4rem;margin:2px 0 6px}
 .tut-tarjeta p{margin:0;font-size:.92rem;line-height:1.5}
 .tut-paso{font:600 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mark)}
@@ -254,7 +262,7 @@ code{font-family:var(--mono);font-size:.85em}
 .tut-tarea.hecha{border-style:solid;border-color:var(--res-line);background:var(--res-soft);color:var(--res-strong)}
 .tut-pulso{position:fixed;z-index:41;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid var(--hot);border-radius:50%;pointer-events:none;display:none}
 @media (prefers-reduced-motion:no-preference){.tut-pulso{animation:tutPulso 1.1s ease-out infinite}@keyframes tutPulso{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.6);opacity:0}}}
-@media (prefers-reduced-motion:reduce){.tut-foco{transition:none}}
+
 .zonas-pais{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.88rem;color:var(--muted)}
 .chip-zona{min-height:32px;padding:4px 10px;font-size:.85rem;border-color:var(--res-line)}
 .chip-zona small{color:var(--muted);font-size:.75rem}
@@ -294,6 +302,18 @@ pre#rawLog{font:12px/1.4 var(--mono);background:var(--sunk);border:1px solid var
   padding:10px 16px;border-radius:8px;font-size:.9rem;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);z-index:20;overflow-wrap:anywhere}
 .toast button{min-height:30px;padding:3px 10px;background:transparent;color:var(--bg);border-color:var(--bg)}
 @media (prefers-reduced-motion:no-preference){.toast{animation:up .18s ease-out}@keyframes up{from{transform:translate(-50%,8px);opacity:0}}}
+/* Ventanas (Trabajos, Convertir, Novedades, Descargar): el fondo se difumina y la ventana aparece suave */
+.conv-fondo,.nov-fondo,.descargas-fondo,.trabajos-pregunta{-webkit-backdrop-filter:var(--velo-filtro);backdrop-filter:var(--velo-filtro)}
+[role=dialog][aria-modal=true].panel{box-shadow:var(--sombra-alta)}
+/* Ventanas del sistema (elegir archivo, Guardar como, menús del programa de escritorio): la app se difumina detrás
+   mientras están abiertas (js/ui/velo.js pone la clase) */
+html.velo-nativo body::after{content:"";position:fixed;inset:0;z-index:3000;pointer-events:none;background:var(--velo);
+  -webkit-backdrop-filter:var(--velo-filtro);backdrop-filter:var(--velo-filtro)}
+@media (prefers-reduced-motion:no-preference){
+  .conv-fondo,.nov-fondo,.descargas-fondo,.trabajos-pregunta,html.velo-nativo body::after{animation:veloEntra .18s ease-out}
+  [role=dialog][aria-modal=true].panel{animation:ventanaEntra .22s cubic-bezier(.2,.8,.3,1)}
+  @keyframes veloEntra{from{opacity:0}}
+  @keyframes ventanaEntra{from{opacity:0;transform:translateY(8px) scale(.985)}}}
 </style>
 <!-- antes que todo: al abrir en una ventana nueva, la app empieza en blanco (lo guardado sigue en Trabajos) -->
 <script src="js/ui/mudanza.js"></script>
@@ -1430,5 +1450,6 @@ if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.s
 <script src="js/ui/movil.js"></script>
 <script src="js/ui/descargar.js"></script>
 <script src="js/ui/novedades.js"></script>
+<script src="js/ui/velo.js"></script>
 </body>
 </html>
