@@ -1,0 +1,155 @@
+# TopoPuntos
+
+**App de topografía gratuita que funciona sin internet y con estaciones totales de cualquier marca.**
+
+**[Abrir TopoPuntos](https://zavalamartinezadrianantonio7-star.github.io/bajada-de-puntos/)** · se usa en el navegador de la
+computadora o del teléfono, y se puede instalar como app ("Agregar a pantalla de inicio" o "Instalar").
+
+---
+
+## ¿Qué es?
+
+TopoPuntos es una libreta de campo y de oficina para topógrafos. Lee los archivos que salen de la estación total o del
+GPS, dibuja el croquis, hace los cálculos de todos los días y entrega los resultados listos para Civil 3D, AutoCAD,
+Excel o Google Earth. Todo en español claro y sin crear cuentas, sin licencias y sin señal.
+
+## ¿Para qué sirve?
+
+Para el trabajo de todos los días, en campo o en la oficina:
+
+- **Bajar los puntos** de la estación (por archivo o, en Android, en vivo por Bluetooth) y revisarlos al momento.
+- **Ver el levantamiento** en un croquis como el de AutoCAD, con las líneas unidas por código.
+- **Calcular**: poligonales, nivelaciones, replanteos, cuadros de construcción, curvas, perfiles, volúmenes,
+  coordenadas UTM y más.
+- **Entregar**: archivos para Civil 3D, AutoCAD, Excel, Google Earth o LandXML, y el plano en PDF y DXF.
+
+## ¿Por qué la hicimos?
+
+La hizo Zavala Topografía, una empresa familiar de topografía, porque eso es lo que necesitábamos en nuestro propio
+trabajo:
+
+- Cada marca de estación trae su propio programa, y casi siempre es de pago, en inglés y solo para Windows.
+- Muchos programas piden internet o una licencia activa, y en campo casi nunca hay señal.
+- Pasar los puntos de la estación a Civil 3D o a Excel se volvía una cadena de pasos a mano (cambiar el orden de las
+  columnas, quitar decimales, arreglar acentos…), y ahí es donde se cuelan los errores.
+
+## ¿Qué hueco cierra?
+
+Una sola herramienta, gratuita y en español, que:
+
+- **Lee lo que sale de cualquier estación** (Leica, Topcon, Sokkia, Trimble, South, Nikon, Pentax, Kolida, Hi-Target,
+  FOIF, Carlson…) sin instalar el programa de cada marca.
+- **Funciona sin internet**: en campo, en la camioneta o donde no hay señal.
+- **Corre en lo que ya tienes**: teléfono Android, iPhone, Windows, Mac o Linux.
+- **No pierde decimales**: guarda los números tal como vienen del equipo.
+- **Sirve en cualquier país**: no supone zona UTM, hemisferio ni sistema de coordenadas; si algo no se sabe, lo pregunta.
+- **Tus datos se quedan en tu equipo**: no se suben a ningún servidor.
+
+---
+
+## Funciones
+
+### Abrir archivos de la estación
+- CSV y TXT de coordenadas de cualquier marca. Reconoce solo el separador (coma, punto y coma, tabulador o espacios) y
+  el orden de las columnas (PNEZD, PENZD y otros).
+- Leica GSI-8 y GSI-16, Sokkia SDR, Carlson RW5 (SurvCE/SurvPC), Nikon RAW y Trimble JobXML.
+- LandXML de Civil 3D, Carlson, TBC o 12d: puntos, superficies, ejes con curvas y espirales, rasantes y predios.
+- Dibujos de AutoCAD en DXF: puntos, bloques con atributos y líneas.
+- Archivos difíciles: renglones sueltos, separadores mezclados, texto entre comillas, números de Excel en notación
+  científica, archivos de Windows viejos con acentos.
+- Unidades: metros, pies internacionales y pies de EE. UU. (si el archivo no lo dice, se pregunta).
+- Archivos de 100 000 puntos sin trabarse.
+
+### En vivo (app de Android)
+- Recibe cada punto de la estación total por Bluetooth en cuanto se mide.
+- Receptor GNSS por Bluetooth: calidad de la solución (RTK fijo, flotante…), precisión, promedio de lecturas y altura
+  del bastón.
+- Correcciones NTRIP para el GNSS (esto sí necesita internet).
+
+### Libreta y croquis
+- Tabla con todos los puntos, buscador y deshacer/rehacer.
+- Croquis negro como AutoCAD: acercar, alejar y moverse con el ratón o con los dedos.
+- Líneas unidas por código de descripción (y las líneas de los DXF).
+
+### Cálculos (19)
+**Levantamiento**
+- Libreta de campo: coordenadas a partir de los ángulos y distancias del archivo (caras, curvatura y refracción).
+- Estación libre: dónde quedó el aparato, con puntos conocidos.
+- Poligonal: cierre y compensación de poligonales cerradas, ligadas o abiertas.
+- Nivelación: registro de nivel, cierre y compensación.
+
+**Cálculos con puntos**
+- Inversa: distancia, rumbo, azimut y desnivel entre dos puntos.
+- Radiación: un punto nuevo desde una estación.
+- Intersecciones: un punto con dos rumbos o dos distancias.
+- Línea: cadenamiento, desplazamiento y dividir líneas.
+
+**Replanteo**
+- Datos para trazar desde la estación y revisión de lo estacado, también en vivo.
+
+**Predios y planos**
+- Cuadro de construcción con rumbos, distancias y superficie, en hoja PDF.
+- División de predios: separar una superficie dada.
+- Plano de entrega: hoja a escala con cuadrícula, norte, escala gráfica, cuadro de construcción y membrete, en PDF y
+  DXF.
+
+**Caminos y terreno**
+- Curvas horizontales (circulares y con espirales) y verticales.
+- Perfil y secciones: terreno, rasante, cunetas, capas del pavimento, corte, terraplén y curva masa.
+- Superficie: curvas de nivel y volúmenes de corte y relleno.
+
+**Conversiones**
+- Rumbo ↔ azimut.
+- Grados, minutos y segundos ↔ decimales (también gon).
+- UTM ↔ latitud y longitud, con las 60 zonas y los países de cada una.
+- Transformación de coordenadas y factor de escala.
+
+### Exportar
+- Civil 3D: PNEZD y PENZD.
+- AutoCAD: DXF con puntos, número, descripción, elevación y líneas.
+- Excel: CSV con encabezados y libro .xlsx (se abre bien en cualquier país, también con coma decimal).
+- Google Earth: KML.
+- LandXML 1.2: puntos, superficie, eje con rasante y predio.
+- Decimales a elegir o todos los que trae el archivo; metros o pies.
+- Compartir por WhatsApp, correo o Drive, o copiar la lista.
+
+### Convertir archivos
+- Pasa uno o varios archivos a cualquiera de los formatos de arriba sin abrirlos en la libreta.
+
+### Trabajos y respaldos
+- Varios trabajos guardados, cada uno con su libreta y sus cálculos.
+- Respaldo en un archivo para pasarlo a otro equipo.
+
+### Para aprender
+- Tutorial con un ejemplo de deslinde que recorre toda la app, paso a paso.
+
+---
+
+## Dónde funciona
+
+| Dónde | Cómo |
+|---|---|
+| Navegador (cualquier sistema) | [Abrir TopoPuntos](https://zavalamartinezadrianantonio7-star.github.io/bajada-de-puntos/) y, si quieres, "Instalar" o "Agregar a pantalla de inicio" |
+| Android | Igual que arriba. La app de Android (APK) agrega Bluetooth con la estación y el GNSS |
+| iPhone y iPad | Safari → Compartir → "Agregar a inicio" |
+| Windows, Mac y Linux | Desde el navegador, o con el programa de escritorio |
+
+Los instaladores (APK y programa de escritorio) se publican en **Releases**, en esta misma página de GitHub.
+
+## Lo nuevo
+
+### 1.0.0 · Lanzamiento de TopoPuntos (2026-12-07)
+
+- La app ahora se llama TopoPuntos (antes "Bajada de Puntos"). Tus trabajos y respaldos siguen igual.
+- Programa para Windows, Mac y Linux, y app para Android, con botones de descarga en la página. Funcionan sin internet.
+- Nuevo: Convertir archivos. Pasa uno o varios archivos a otro formato sin abrirlos, con todos sus decimales.
+- Nuevo: libro de Excel .xlsx, que se abre bien aunque tu Windows use coma para los decimales.
+- El DXF para AutoCAD ahora está en la lista de formatos, junto con los demás. Los acentos y la ñ se ven bien en AutoCAD y las coordenadas llevan todos sus decimales.
+- Archivos muy grandes (100 000 puntos) abren en un par de segundos.
+- Se leen archivos con renglones sueltos, separadores mezclados, texto "entre comillas" o números de Excel en notación científica.
+- En el CSV para Excel, una descripción que empieza con = o - ya no se vuelve fórmula.
+- Arreglos en la pantalla del teléfono y un paso nuevo en el tutorial.
+
+---
+
+TopoPuntos · hecha por [Zavala Topografía](https://zavalatopografia.com.mx). Gratuita y sin internet.
