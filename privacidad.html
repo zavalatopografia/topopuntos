@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aviso de privacidad · TopoPuntos</title>
+<meta name="description" content="TopoPuntos no pide cuenta, no recopila datos y guarda tus puntos solo en tu equipo.">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:100 700;font-display:swap;src:url(fonts/ibm-plex-sans-variable.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-weight:400;font-display:swap;src:url(fonts/ibm-plex-mono-400.woff2) format("woff2")}
+:root{--bg:#F3EEE5;--surface:#FBF8F3;--ink:#1F242B;--muted:#6A6357;--line:#E2D9CB;--accent:#1A3D6B;--hot:#C24E0C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 "IBM Plex Sans",system-ui,sans-serif;padding:28px 16px 40px}
+main{max-width:760px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:28px 30px;
+  box-shadow:0 1px 2px rgba(74,56,30,.05),0 6px 18px -8px rgba(74,56,30,.12)}
+.eyebrow{font:.72rem "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.eyebrow::before{content:"";display:inline-block;width:.7em;height:.62em;margin-right:.5em;background:var(--hot);clip-path:polygon(50% 0,100% 100%,0 100%)}
+h1{font:700 2.2rem/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:6px 0 4px}
+h2{font:700 1.35rem "Barlow Condensed","Arial Narrow",sans-serif;margin:26px 0 4px;color:var(--accent)}
+p,li{max-width:68ch}
+ul{padding-left:20px}
+li{margin:5px 0}
+a{color:var(--accent)}
+.fecha{color:var(--muted);font-size:.9rem;margin:0}
+.resumen{border:1px solid var(--line);border-radius:8px;padding:12px 16px;background:var(--bg)}
+footer{text-align:center;font:.7rem "IBM Plex Mono",monospace;letter-spacing:.06em;color:var(--muted);margin-top:18px}
+@media (max-width:520px){main{padding:20px 18px}h1{font-size:1.9rem}}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">TopoPuntos</div>
+  <h1>Aviso de privacidad</h1>
+  <p class="fecha">Vigente desde el 8 de diciembre de 2026. Aplica a la página, al programa de escritorio (Windows, Mac y Linux) y a la app de Android.</p>
+
+  <p class="resumen"><strong>En corto:</strong> TopoPuntos no pide cuenta ni registro, no recopila datos tuyos, no tiene publicidad
+    ni estadísticas de uso, y tus puntos y trabajos se quedan en tu equipo. Nadie más los ve, ni siquiera nosotros.</p>
+
+  <h2>Qué guarda la app y dónde</h2>
+  <ul>
+    <li><strong>Tus puntos, trabajos y cálculos</strong> se guardan solo en tu equipo (en el almacenamiento del navegador o de la app).
+      No se mandan a ningún servidor.</li>
+    <li><strong>Los archivos que abres</strong> (de la estación, Excel, DXF, LandXML…) se leen en tu equipo. Lo que exportas
+      se guarda donde tú elijas o se comparte con la app que tú elijas.</li>
+    <li><strong>Los respaldos</strong> (.json) son archivos que tú guardas y tú decides a quién pasarlos.</li>
+    <li>Si borras los datos del navegador o desinstalas la app, se borra lo que tenía guardado. Por eso conviene guardar respaldos.</li>
+  </ul>
+
+  <h2>Cuándo usa internet</h2>
+  <p>Todo funciona sin internet. Solo se conecta en estos casos:</p>
+  <ul>
+    <li><strong>Abrir o actualizar la página.</strong> La página está en GitHub Pages. Como cualquier sitio, GitHub puede registrar
+      datos técnicos de la visita (como la dirección IP) según su propia
+      <a href="https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">declaración de privacidad</a>.</li>
+    <li><strong>Buscar versión nueva</strong> (programa de escritorio): pregunta a GitHub cuál es la versión más nueva. No manda datos tuyos.</li>
+    <li><strong>Correcciones NTRIP</strong> (Android, solo si tú las activas): se conecta al servidor de correcciones (caster) que tú
+      escribes, con el usuario y la contraseña que tú pones. Si la red lo pide (VRS), le manda la posición aproximada del receptor,
+      como hace cualquier colector. Esos datos se guardan solo en tu teléfono; la contraseña, solo si marcas «Recordar la contraseña».</li>
+    <li><strong>Enlaces de fuera</strong> (descargas, esta página, la de Zavala Topografía): se abren en tu navegador.</li>
+  </ul>
+
+  <h2>Permisos de la app de Android</h2>
+  <ul>
+    <li><strong>Bluetooth:</strong> para conectarse a la estación total o al receptor GNSS que tú elijas y recibir los puntos en vivo.</li>
+    <li><strong>Internet y estado de la red:</strong> para las correcciones NTRIP y para mostrar en gris las opciones que necesitan internet cuando no hay señal.</li>
+    <li>La app <strong>no pide la ubicación del teléfono</strong>, ni contactos, cámara o micrófono. La posición GNSS viene del receptor que tú conectas.</li>
+  </ul>
+
+  <h2>Niños</h2>
+  <p>TopoPuntos es una herramienta de trabajo para topografía; no está dirigida a niños y no recopila datos de nadie.</p>
+
+  <h2>Cambios a este aviso</h2>
+  <p>Si algo de esto cambia, se actualiza esta página con su fecha y se avisa en las Novedades de la app.</p>
+
+  <h2>Contacto</h2>
+  <p>TopoPuntos la hace Zavala Topografía. Para dudas sobre este aviso: <a href="https://zavalatopografia.com.mx" rel="noopener">zavalatopografia.com.mx</a>
+    o en <a href="https://github.com/zavalatopografia/topopuntos/issues" rel="noopener">github.com/zavalatopografia/topopuntos</a>.</p>
+</main>
+<footer>TopoPuntos · hecha por Zavala Topografía</footer>
+</body>
+</html>

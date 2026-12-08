@@ -22,6 +22,15 @@
 
   var LISTA = [
     {
+      version: '1.2.0', fecha: '2026-12-08', titulo: 'Más fácil de encontrar y de compartir',
+      cambios: [
+        'Al compartir el enlace de la app por WhatsApp o Facebook sale una vista previa con el nombre, para qué sirve y un croquis.',
+        'La página se describe mejor para que Google la encuentre cuando alguien busca cómo pasar los puntos de la estación a Excel o AutoCAD.',
+        'Aviso de privacidad (abajo, en el pie): la app no pide cuenta ni recopila datos; tus puntos se quedan en tu equipo.',
+        '"Puntos" del nombre ahora va en naranja.'
+      ]
+    },
+    {
       version: '1.1.0', fecha: '2026-12-08', titulo: 'Nueva imagen',
       cambios: [
         'La app ahora es color crema, más cálida y fácil de leer a la luz del día. El croquis sigue negro como en AutoCAD.',
@@ -33,7 +42,7 @@
     {
       version: '1.0.4', fecha: '2026-12-07', titulo: 'Arreglos de seguridad',
       cambios: [
-        'Programa de escritorio: la app solo lee sus propios archivos; ya no puede abrir otros archivos de la computadora ni conectarse a internet.',
+        'Programa de escritorio: más seguro. La app solo abre los archivos que tú eliges y no se conecta a internet por su cuenta.',
         'Android: el Bluetooth y las correcciones NTRIP tienen tope de memoria. Un equipo o un caster que manda datos sin saltos de línea ya no cierra la app.',
         'La mudanza de trabajos desde la dirección vieja ya no se puede cancelar con un enlace preparado.'
       ]

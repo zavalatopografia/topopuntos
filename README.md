@@ -161,6 +161,13 @@ Los archivos de cada versión están en **[Releases](https://github.com/zavalato
 
 ## Lo nuevo
 
+### 1.2.0 · Más fácil de encontrar y de compartir (2026-12-08)
+
+- Al compartir el enlace de la app por WhatsApp o Facebook sale una vista previa con el nombre, para qué sirve y un croquis.
+- La página se describe mejor para que Google la encuentre cuando alguien busca cómo pasar los puntos de la estación a Excel o AutoCAD.
+- Aviso de privacidad (abajo, en el pie): la app no pide cuenta ni recopila datos; tus puntos se quedan en tu equipo.
+- "Puntos" del nombre ahora va en naranja.
+
 ### 1.1.0 · Nueva imagen (2026-12-08)
 
 - La app ahora es color crema, más cálida y fácil de leer a la luz del día. El croquis sigue negro como en AutoCAD.
@@ -170,7 +177,7 @@ Los archivos de cada versión están en **[Releases](https://github.com/zavalato
 
 ### 1.0.4 · Arreglos de seguridad (2026-12-07)
 
-- Programa de escritorio: la app solo lee sus propios archivos; ya no puede abrir otros archivos de la computadora ni conectarse a internet.
+- Programa de escritorio: más seguro. La app solo abre los archivos que tú eliges y no se conecta a internet por su cuenta.
 - Android: el Bluetooth y las correcciones NTRIP tienen tope de memoria. Un equipo o un caster que manda datos sin saltos de línea ya no cierra la app.
 - La mudanza de trabajos desde la dirección vieja ya no se puede cancelar con un enlace preparado.
 
@@ -203,3 +210,4 @@ Los archivos de cada versión están en **[Releases](https://github.com/zavalato
 ---
 
 TopoPuntos · hecha por [Zavala Topografía](https://zavalatopografia.com.mx). Gratuita y sin internet.
+No pide cuenta ni recopila datos: [aviso de privacidad](https://zavalatopografia.github.io/topopuntos/privacidad.html).

@@ -67,6 +67,8 @@ function crearVentana() {
       additionalArguments: ['--bajada-version=' + app.getVersion()] },
   });
   ventana.once('ready-to-show', () => ventana.show());
+  // la página lleva un título largo para los buscadores; la ventana se queda con "TopoPuntos"
+  ventana.on('page-title-updated', (e) => e.preventDefault());
 
   // La página solo lee sus propios archivos (www/) y no sale a internet (permisos.js; seguridad V16). Solo se revisa lo
   // que pide la ventana: la búsqueda de versión nueva (net.fetch, desde aquí) no tiene ventana y sigue igual.
