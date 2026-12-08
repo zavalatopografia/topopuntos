@@ -1,10 +1,13 @@
 {
   "name": "topopuntos",
   "productName": "TopoPuntos",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "App de topografía gratuita que funciona sin internet",
   "homepage": "https://zavalatopografia.github.io/topopuntos/",
-  "author": { "name": "Zavala Topografía", "email": "zavalamartinezadrianantonio7-star@users.noreply.github.com" },
+  "author": {
+    "name": "Zavala Topografía",
+    "email": "zavalamartinezadrianantonio7-star@users.noreply.github.com"
+  },
   "license": "UNLICENSED",
   "private": true,
   "main": "main.js",
@@ -21,33 +24,70 @@
     "appId": "mx.topopuntos.escritorio",
     "productName": "TopoPuntos",
     "copyright": "Zavala Topografía",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "preload.js", "www/**/*"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "www/**/*"
+    ],
     "asar": true,
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "www/icon-512.png",
       "artifactName": "TopoPuntos-Windows.${ext}"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "installerLanguages": ["es_ES"],
+      "installerLanguages": [
+        "es_ES"
+      ],
       "language": "3082",
       "shortcutName": "TopoPuntos",
       "createDesktopShortcut": "always",
       "deleteAppDataOnUninstall": false
     },
     "mac": {
-      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
       "icon": "www/icon-512.png",
       "category": "public.app-category.productivity",
       "identity": "-",
       "artifactName": "TopoPuntos-Mac.${ext}"
     },
-    "dmg": { "title": "TopoPuntos" },
+    "dmg": {
+      "title": "TopoPuntos"
+    },
     "linux": {
-      "target": [{ "target": "AppImage", "arch": ["x64"] }, { "target": "deb", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "www/icon-512.png",
       "category": "Science",
       "maintainer": "Zavala Topografía <zavalamartinezadrianantonio7-star@users.noreply.github.com>",

@@ -22,6 +22,13 @@
 
   var LISTA = [
     {
+      version: '1.0.2', fecha: '2026-12-07', titulo: 'Arreglo de seguridad',
+      cambios: [
+        'Se cerró una falla con la que alguien podía meter trabajos falsos en tu app con un enlace preparado. Si te llega un enlace raro a TopoPuntos, no hace falta que hagas nada: ya no funciona.',
+        'La lista de "Trabajos" ya no muestra nada que no sea de la app.'
+      ]
+    },
+    {
       version: '1.0.1', fecha: '2026-12-07', titulo: 'Nueva dirección',
       cambios: [
         'La app ahora está en zavalatopografia.github.io/topopuntos. La dirección vieja (bajada-de-puntos) te trae aquí sola. La app ahora es de la organización de Zavala Topografía en GitHub.',

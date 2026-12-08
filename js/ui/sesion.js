@@ -54,7 +54,29 @@
     if (contarPuntos(f) > 0) return true;
     return Object.keys(f).some(function (k) { return k !== 'bajada-v1' && conDatos(f[k]); });
   }
-  function leerIndice(ls) { try { return JSON.parse(ls.getItem(INDICE) || 'null'); } catch (e) { return null; } }
+  /**
+   * El índice de trabajos solo con lo que la app escribe, cada cosa de su tipo: id corto de letras y números, nombre
+   * como texto, puntos como número, fechas como texto y guardado sí/no. Lo demás se tira. Así un índice que llegó
+   * por otro lado (la mudanza de la dirección vieja, un almacenamiento alterado) no mete HTML en la lista de trabajos
+   * (seguridad/vulnerabilidades.md, V2). null si no es un índice.
+   */
+  function limpiarIndice(ix) {
+    if (!ix || typeof ix !== 'object' || !Array.isArray(ix.lista)) return null;
+    var texto = function (v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; };
+    var vistos = {};
+    var lista = ix.lista.filter(function (t) {
+      if (!t || typeof t.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(t.id) || vistos[t.id]) return false;
+      return (vistos[t.id] = true);
+    }).map(function (t) {
+      var n = Number(t.puntos);
+      return { id: t.id, nombre: texto(t.nombre, 200) || 'Trabajo', creado: texto(t.creado, 40), cambiado: texto(t.cambiado, 40),
+        puntos: Number.isFinite(n) && n > 0 ? Math.floor(n) : 0, guardado: t.guardado === true };
+    });
+    var actual = typeof ix.actual === 'string' && vistos[ix.actual] ? ix.actual : null;
+    // la versión del índice se queda como venía: uno viejo (sin v: 2) todavía tiene que pasar por migrar()
+    return { v: ix.v === 2 ? 2 : 1, actual: actual, lista: lista };
+  }
+  function leerIndice(ls) { try { return limpiarIndice(JSON.parse(ls.getItem(INDICE) || 'null')); } catch (e) { return null; } }
   function nuevoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function ahora() { return new Date().toISOString(); }
   function nombreBase(archivo) { return String(archivo || '').replace(/\.[^.]+$/, '').trim() || 'Trabajo'; }
@@ -162,7 +184,7 @@
     var api = {
       primeraVez: primeraVez,   // la app nunca se había abierto en este navegador (o se borraron sus datos)
       INDICE: INDICE, PREFIJO: PREFIJO, RESPALDO_TUTORIAL: RESPALDO_TUTORIAL, GLOBALES: GLOBALES,
-      esDelTrabajo: esDelTrabajo, contarPuntos: contarPuntos, hayAlgo: hayAlgo, nombreBase: nombreBase,
+      esDelTrabajo: esDelTrabajo, contarPuntos: contarPuntos, hayAlgo: hayAlgo, nombreBase: nombreBase, limpiarIndice: limpiarIndice,
       clavesDelTrabajo: function () { return clavesDelTrabajo(ls); },
       foto: function () { return foto(ls); },
       sinGuardar: function () { try { return !!ls && sinGuardar(ls, ss); } catch (e) { return false; } },
@@ -182,5 +204,6 @@
   }
 
   return { abrir: abrir, migrar: migrar, sinGuardar: sinGuardar, marcarBase: marcarBase, hayAlgo: hayAlgo, foto: foto, conectar: conectar,
+    limpiarIndice: limpiarIndice,
     INDICE: INDICE, PREFIJO: PREFIJO, RESPALDO_TUTORIAL: RESPALDO_TUTORIAL, MARCA: MARCA };
 });

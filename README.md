@@ -161,6 +161,11 @@ Los archivos de cada versión están en **[Releases](https://github.com/zavalato
 
 ## Lo nuevo
 
+### 1.0.2 · Arreglo de seguridad (2026-12-07)
+
+- Se cerró una falla con la que alguien podía meter trabajos falsos en tu app con un enlace preparado. Si te llega un enlace raro a TopoPuntos, no hace falta que hagas nada: ya no funciona.
+- La lista de "Trabajos" ya no muestra nada que no sea de la app.
+
 ### 1.0.1 · Nueva dirección (2026-12-07)
 
 - La app ahora está en zavalatopografia.github.io/topopuntos. La dirección vieja (bajada-de-puntos) te trae aquí sola. La app ahora es de la organización de Zavala Topografía en GitHub.

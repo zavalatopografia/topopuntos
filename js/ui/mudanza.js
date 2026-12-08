@@ -12,6 +12,8 @@
  *
  * Se carga en <head> ANTES que sesion.js: los datos tienen que estar puestos antes de que la app los lea.
  * Solo acepta datos que vengan de la dirección vieja (document.referrer), para que nadie meta trabajos con un enlace.
+ * (La página vieja tampoco reenvía un #mudanza= que no sea suyo; la configuración del NTRIP nunca se acepta y los
+ * trabajos que se agregan entran solo con sus campos y de su tipo: seguridad/vulnerabilidades.md, V1 y V2.)
  * Si aquí ya hay trabajos (abrió primero la dirección nueva), no se borra nada: solo se agregan los trabajos
  * guardados que falten. Si aquí no hay nada, se pone todo tal cual estaba.
  * En Node se prueban partir() y juntar() (pruebas/mudanza.test.js).
@@ -47,6 +49,16 @@
     return r;
   }
   function leerJson(t) { try { return JSON.parse(t); } catch (e) { return null; } }
+  // La página vieja nunca manda la configuración del NTRIP (con su contraseña). Si llega, no es de ella: se tira, para
+  // que nadie ponga su propio caster y se quede con la contraseña (seguridad/vulnerabilidades.md, V1).
+  function seAcepta(k) { return k.indexOf('bajada') === 0 && k !== 'bajada-ntrip'; }
+  /** Un trabajo del índice solo con lo que escribe la app, cada cosa de su tipo (como Sesion.limpiarIndice). */
+  function trabajoLimpio(t) {
+    if (!t || typeof t.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(t.id)) return null;
+    var texto = function (v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; }, n = Number(t.puntos);
+    return { id: t.id, nombre: texto(t.nombre, 200) || 'Trabajo', creado: texto(t.creado, 40), cambiado: texto(t.cambiado, 40),
+      puntos: Number.isFinite(n) && n > 0 ? Math.floor(n) : 0, guardado: true };
+  }
 
   /**
    * Pone en `ls` (localStorage de aquí) lo que traía la dirección vieja (datos = {local: {clave: texto}}).
@@ -56,16 +68,17 @@
     var local = (datos && datos.local) || {};
     if (vacio === undefined) vacio = !claves(ls).length;
     if (vacio) {
-      Object.keys(local).forEach(function (k) { if (k.indexOf('bajada') === 0) ls.setItem(k, String(local[k])); });
+      Object.keys(local).forEach(function (k) { if (seAcepta(k)) ls.setItem(k, String(local[k])); });
       var ixT = leerJson(local[INDICE]);
-      return { modo: 'todo', trabajos: ixT && ixT.lista ? ixT.lista.filter(function (t) { return t.guardado; }).length : 0 };
+      return { modo: 'todo', trabajos: ixT && Array.isArray(ixT.lista) ? ixT.lista.filter(function (t) { return t && t.guardado; }).length : 0 };
     }
     // aquí ya hay cosas: solo los trabajos guardados que falten (nada se sobrescribe)
     var viejo = leerJson(local[INDICE]), ix = leerJson(ls.getItem(INDICE)) || { v: 2, actual: null, lista: [] };
     if (!ix.lista) ix.lista = [];
     var n = 0;
-    ((viejo && viejo.lista) || []).forEach(function (t) {
-      if (!t || !t.guardado || !t.id || local[PREFIJO + t.id] == null) return;
+    ((viejo && Array.isArray(viejo.lista) && viejo.lista) || []).forEach(function (t0) {
+      var t = t0 && t0.guardado ? trabajoLimpio(t0) : null;
+      if (!t || local[PREFIJO + t.id] == null) return;
       if (ix.lista.some(function (x) { return x.id === t.id; }) || ls.getItem(PREFIJO + t.id) != null) return;
       ls.setItem(PREFIJO + t.id, String(local[PREFIJO + t.id]));
       ix.lista.push(t); n++;
@@ -100,7 +113,7 @@
     var datos = JSON.parse(decodeURIComponent(texto));
     var r = juntar(w.localStorage, datos, vacio);
     // la memoria de la ventana vieja (si se estaba usando, el trabajo abierto se queda abierto como al recargar)
-    if (r.modo === 'todo') Object.keys(datos.sesion || {}).forEach(function (k) { if (k.indexOf('bajada') === 0) ss.setItem(k, String(datos.sesion[k])); });
+    if (r.modo === 'todo') Object.keys(datos.sesion || {}).forEach(function (k) { if (seAcepta(k)) ss.setItem(k, String(datos.sesion[k])); });
     ss.setItem('topopuntos-mudanza-resultado', JSON.stringify(r));
     // la dirección vieja anota que ya se mandó y regresa aquí con ?mudanza=1
     w.location.replace(vieja + '#listo=' + id);

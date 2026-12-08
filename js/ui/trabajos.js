@@ -23,7 +23,8 @@
   /* ---------- almacenamiento ---------- */
   var esDelTrabajo = S.esDelTrabajo, contarPuntos = S.contarPuntos, nombreBase = S.nombreBase;
   function foto() { return S.foto(); }
-  function leerIndice() { try { return JSON.parse(localStorage.getItem(INDICE) || 'null'); } catch (e) { return null; } }
+  // solo lo que la app escribe y de su tipo (sesion.js limpiarIndice): nada de HTML que llegue por otro lado
+  function leerIndice() { try { return S.limpiarIndice(JSON.parse(localStorage.getItem(INDICE) || 'null')); } catch (e) { return null; } }
   function guardarIndice(ix) { localStorage.setItem(INDICE, JSON.stringify(ix)); }
   function nuevoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function ahora() { return new Date().toISOString(); }
@@ -155,7 +156,7 @@
   caja.id = 'trabajosBox'; caja.hidden = true; caja.className = 'trabajos';
   $('#pasteBox').insertAdjacentElement('afterend', caja);
   function pintarNombre() { boton.innerHTML = 'Trabajos <small style="opacity:.75">· ' + esc(actual().nombre) + (actual().guardado ? '' : ' (sin guardar)') + '</small>'; }
-  function fecha(iso) { try { return new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
+  function fecha(iso) { try { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
 
   function pintar() {
     var t = actual(), otros = guardados().filter(function (x) { return x.id !== ix.actual; })
@@ -176,7 +177,7 @@
       (otros.length
         ? '<div class="tablebox"><table><thead><tr><th>Otros trabajos</th><th>Puntos</th><th>Último cambio</th><th></th></tr></thead><tbody>' +
           otros.map(function (x) {
-            return '<tr data-id="' + esc(x.id) + '"><td>' + esc(x.nombre) + '</td><td>' + (x.puntos || 0) + '</td><td>' + fecha(x.cambiado) + '</td>' +
+            return '<tr data-id="' + esc(x.id) + '"><td>' + esc(x.nombre) + '</td><td>' + (+x.puntos || 0) + '</td><td>' + esc(fecha(x.cambiado)) + '</td>' +
               '<td class="actions" style="justify-content:flex-end;gap:6px"><button type="button" data-abrir>Abrir</button><button type="button" data-resp>Respaldo</button>' +
               '<button type="button" data-borrar>Borrar</button></td></tr>';
           }).join('') + '</tbody></table></div>'
