@@ -1,0 +1,247 @@
+# Instaladores de TopoPuntos: arma el programa de escritorio (Windows, Mac y Linux) y el APK de Android con la app web
+# de este repositorio, prueba cada programa de escritorio ya instalado (escritorio/prueba-completa.js: abre los archivos
+# de ejemplo, exporta en todos los formatos y revisa lo guardado con ezdxf, lxml y PyMuPDF) y, si todo sale bien,
+# publica la versión en Releases (etiqueta v1.0.1) con un archivo por sistema. Los enlaces de descarga del README y de
+# la app apuntan a releases/latest/download/<archivo>.
+# Solo trabaja cuando la versión de sw.js todavía no está en Releases (o si se corre a mano desde Actions).
+# El APK se firma con la llave del secreto ANDROID_KEYSTORE (la misma de siempre, para que se instale encima).
+# Este archivo se copia de publicacion/instaladores.yml del proyecto al publicar (scripts/publicar.js): no editarlo aquí.
+name: Instaladores
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      falta: ${{ steps.v.outputs.falta }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./js/datos/novedades.js').VERSION")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "falta=false" >> "$GITHUB_OUTPUT"; echo "La versión $V ya está en Releases."
+          else
+            echo "falta=true" >> "$GITHUB_OUTPUT"; echo "Se arman los instaladores de la versión $V."
+          fi
+
+  escritorio:
+    needs: version
+    if: needs.version.outputs.falta == 'true' || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            sistema: win
+          - os: macos-latest
+            sistema: mac
+          - os: ubuntu-latest
+            sistema: linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      BAJADA_PYTHON: python
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Preparar (la app web de este repositorio va adentro del programa)
+        shell: bash
+        working-directory: escritorio
+        run: |
+          node -e "
+            const fs = require('fs'), p = require('path');
+            fs.rmSync('www', { recursive: true, force: true }); fs.mkdirSync('www');
+            for (const n of fs.readdirSync('..')) {
+              if (['escritorio', 'android', '.github', '.git', '.nojekyll', 'README.md'].includes(n)) continue;
+              fs.cpSync(p.join('..', n), p.join('www', n), { recursive: true });
+            }
+            console.log(fs.readdirSync('www').join(' '));"
+          npm ci --no-audit --no-fund
+          node node_modules/electron/install.js
+          python -m pip install --quiet ezdxf lxml pymupdf openpyxl
+
+      - name: Armar los instaladores
+        shell: bash
+        working-directory: escritorio
+        run: npx electron-builder --${{ matrix.sistema }} --publish never
+
+      - name: Instalar y probar en Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: escritorio
+        run: |
+          $p = Start-Process -FilePath "dist\TopoPuntos-Windows.exe" -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "El instalador terminó con $($p.ExitCode)" }
+          $exe = "$env:LOCALAPPDATA\Programs\topopuntos\TopoPuntos.exe"
+          if (-not (Test-Path $exe)) { throw "No quedó instalado en $exe" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\TopoPuntos.lnk")) { throw "Falta el acceso en el menú Inicio" }
+          node prueba-completa.js --app "$exe" --salidas "$env:RUNNER_TEMP\salidas"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $d = Start-Process -FilePath "$env:LOCALAPPDATA\Programs\topopuntos\Uninstall TopoPuntos.exe" -ArgumentList '/S' -Wait -PassThru
+          Start-Sleep 5
+          if (Test-Path $exe) { throw "El desinstalador no quitó el programa" }
+
+      - name: Instalar y probar en Mac
+        if: runner.os == 'macOS'
+        shell: bash
+        working-directory: escritorio
+        run: |
+          set -e
+          hdiutil attach dist/TopoPuntos-Mac.dmg -mountpoint /Volumes/topopuntos -nobrowse
+          cp -R "/Volumes/topopuntos/TopoPuntos.app" /Applications/
+          hdiutil detach /Volumes/topopuntos
+          APP="/Applications/TopoPuntos.app"
+          lipo -archs "$APP/Contents/MacOS/TopoPuntos"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          node prueba-completa.js --app "$APP/Contents/MacOS/TopoPuntos" --salidas "$RUNNER_TEMP/salidas"
+
+      - name: Instalar y probar en Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        working-directory: escritorio
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb
+          sudo apt-get install -y ./dist/TopoPuntos-Linux.deb
+          ls -la "/opt/TopoPuntos/"
+          test -f /usr/share/applications/topopuntos.desktop
+          xvfb-run -a node prueba-completa.js --app "/opt/TopoPuntos/topopuntos" --salidas "$RUNNER_TEMP/salidas"
+          chmod +x dist/TopoPuntos-Linux.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 BAJADA_SIN_SANDBOX=1 xvfb-run -a node prueba-completa.js --app "$PWD/dist/TopoPuntos-Linux.AppImage" --salidas "$RUNNER_TEMP/salidas-appimage"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador-${{ matrix.sistema }}
+          path: |
+            escritorio/dist/TopoPuntos-Windows.exe
+            escritorio/dist/TopoPuntos-Mac.dmg
+            escritorio/dist/TopoPuntos-Linux.AppImage
+            escritorio/dist/TopoPuntos-Linux.deb
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prueba-${{ matrix.sistema }}
+          path: ${{ runner.temp }}/salidas*
+          if-no-files-found: ignore
+          retention-days: 14
+
+  android:
+    needs: version
+    if: needs.version.outputs.falta == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Preparar (la app web de este repositorio va adentro del APK)
+        env:
+          LLAVE: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          set -e
+          W=android/app/src/main/assets/www
+          rm -rf "$W"; mkdir -p "$W"
+          for n in * .[!.]*; do
+            [ -e "$n" ] || continue
+            case "$n" in escritorio|android|.github|.git|.nojekyll|README.md) continue;; esac
+            cp -R "$n" "$W/"
+          done
+          ls "$W"
+          if [ -z "$LLAVE" ]; then echo "Falta el secreto ANDROID_KEYSTORE (la llave con que se firma el APK)."; exit 1; fi
+          echo "$LLAVE" | base64 -d > android/app/fixed-debug.keystore
+
+      - name: Compilar
+        working-directory: android
+        run: gradle assembleDebug --no-daemon
+
+      - name: Revisar la versión y la firma
+        run: |
+          set -e
+          V="${{ needs.version.outputs.version }}"
+          cp android/app/build/outputs/apk/debug/app-debug.apk TopoPuntos-Android.apk
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)
+          "$AAPT" dump badging TopoPuntos-Android.apk | head -1
+          "$AAPT" dump badging TopoPuntos-Android.apk | head -1 | grep -q "versionName='$V'" || { echo "El APK no trae la versión $V"; exit 1; }
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs TopoPuntos-Android.apk | head -3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador-android
+          path: TopoPuntos-Android.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  publicar:
+    needs: [ version, escritorio, android ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: instalador-*
+          merge-multiple: true
+          path: instaladores
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          V="${{ needs.version.outputs.version }}"
+          ls -la instaladores
+          node -e "
+            const N = require('./js/datos/novedades.js'), v = N.lista.find(x => x.version === '$V');
+            const t = '## ' + v.titulo + '\n\n' + v.cambios.map(c => '- ' + c).join('\n') + '\n\n' +
+              '### Descargar\n\n' +
+              '| Sistema | Archivo |\n|---|---|\n' +
+              '| Windows 10 y 11 | TopoPuntos-Windows.exe |\n' +
+              '| Mac (Intel y Apple) | TopoPuntos-Mac.dmg |\n' +
+              '| Linux (Ubuntu, Debian, Mint) | TopoPuntos-Linux.deb |\n' +
+              '| Linux (cualquier otro) | TopoPuntos-Linux.AppImage |\n' +
+              '| Android | TopoPuntos-Android.apk |\n\n' +
+              'Descarga solo el de tu sistema (abajo, en Assets). En iPhone y iPad se usa desde el navegador: https://' +
+              process.env.GITHUB_REPOSITORY_OWNER + '.github.io/' + process.env.GITHUB_REPOSITORY.split('/')[1] + '/\n';
+            require('fs').writeFileSync('notas.md', t);"
+          cat notas.md
+          if gh release view "v$V" > /dev/null 2>&1; then
+            gh release upload "v$V" instaladores/* --clobber
+          else
+            gh release create "v$V" instaladores/* --title "TopoPuntos $V" --notes-file notas.md --target "$GITHUB_SHA" --latest
+          fi

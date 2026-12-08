@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" date="2026-12-06" time="10:00:00" version="1.2" language="English" readOnly="false">
+ <Units><Metric areaUnit="squareMeter" linearUnit="meter" volumeUnit="cubicMeter" temperatureUnit="celsius" pressureUnit="milliBars" diameterUnit="millimeter" angularUnit="decimal degrees" directionUnit="decimal degrees"></Metric></Units>
+ <CoordinateSystem name="WGS84 / UTM zone 14N" epsgCode="32614"></CoordinateSystem>
+ <Project name="Prueba"></Project>
+ <Application name="Autodesk Civil 3D" manufacturer="Autodesk, Inc." version="2024" manufacturerURL="www.autodesk.com"></Application>
+ <CgPoints>
+  <CgPoint name="101" code="MOJ" desc="MOJONERA &amp; CERCA">2000 1000 100.25</CgPoint>
+  <CgPoint name="102" code="MOJ">2000 1040 100.5</CgPoint>
+  <CgPoint name="103" code="MOJ">1970 1040 99.875</CgPoint>
+  <CgPoint name="104" code="" desc="ESQ">1970 1000 99.5</CgPoint>
+  <CgPoint name="105" pntRef="101"/>
+  <CgPoint name="106" code="TN">2010.123456789012 1010.987654321098</CgPoint>
+ </CgPoints>
+ <Alignments name="">
+  <Alignment name="Eje principal" length="1060.338934779904" staStart="1000." desc="Prueba">
+   <CoordGeom>
+    <Line dir="26.565051177078" length="236.596380514129" staStart="1000."><Start>1000.0 1000.0</Start><End>1211.618236024 1105.809118012</End></Line>
+    <Spiral length="40." radiusEnd="150." radiusStart="INF" rot="cw" spiType="clothoid" theta="7.639437268411"><Start>1211.618236024 1105.809118012</Start><PI>1235.491876474004 1117.745938237002</PI><End>1246.5377349 1125.2539609</End></Spiral>
+    <Curve rot="cw" crvType="arc" radius="150."><Start>1246.5377349 1125.2539609</Start><Center>1162.215509686326 1249.309441774545</Center><End>1306.569901328 1208.544142639</End><PI>1291.72208164115 1155.966385979332</PI></Curve>
+    <Spiral length="40." radiusEnd="INF" radiusStart="150." rot="cw" spiType="clothoid"><Start>1306.569901328 1208.544142639</Start><PI>1310.199629897841 1221.397409280886</PI><End>1313.97438389 1247.820687226</End></Spiral>
+    <Line><Start>1313.97438389 1247.820687226</Start><End>1342.455630746 1447.189415222</End></Line>
+    <Curve rot="cw" crvType="arc"><Start>1342.455630746 1447.189415222</Start><PI>1350.0 1500.0</PI><End>1315.848245058 1540.98210593</End></Curve>
+    <Line><Start>1315.848245058 1540.98210593</Start><End>1100.0 1800.0</End></Line>
+   </CoordGeom>
+   <Profile name="Eje principal">
+    <ProfSurf name="Terreno"><PntList2D>1000. 100. 1100. 101.</PntList2D></ProfSurf>
+    <ProfAlign name="Rasante de proyecto"><PVI>1000. 100.</PVI><ParaCurve length="100.">1300. 106.</ParaCurve><ParaCurve length="80.">1700. 101.</ParaCurve><PVI>2060.338934779904 104.</PVI></ProfAlign>
+   </Profile>
+  </Alignment>
+ </Alignments>
+ <Surfaces><Surface name="Terreno natural" desc="TN"><Definition surfType="TIN" area2DSurf="0">
+  <Pnts>
+   <P id="1">950.0 950.0 99.5</P>
+   <P id="2">950.0 1250.0 96.5</P>
+   <P id="3">950.0 1550.0 93.5</P>
+   <P id="4">950.0 1850.0 90.5</P>
+   <P id="5">1100.0 950.0 102.5</P>
+   <P id="6">1100.0 1250.0 99.5</P>
+   <P id="7">1100.0 1550.0 96.5</P>
+   <P id="8">1100.0 1850.0 93.5</P>
+   <P id="9">1250.0 950.0 105.5</P>
+   <P id="10">1250.0 1250.0 102.5</P>
+   <P id="11">1250.0 1550.0 99.5</P>
+   <P id="12">1250.0 1850.0 96.5</P>
+   <P id="13">1400.0 950.0 108.5</P>
+   <P id="14">1400.0 1250.0 105.5</P>
+   <P id="15">1400.0 1550.0 102.5</P>
+   <P id="16">1400.0 1850.0 99.5</P>
+  </Pnts>
+  <Faces>
+   <F n="0 0 0">1 2 6</F>
+   <F>1 6 5</F>
+   <F n="0 0 0">2 3 7</F>
+   <F>2 7 6</F>
+   <F n="0 0 0">3 4 8</F>
+   <F>3 8 7</F>
+   <F n="0 0 0">5 6 10</F>
+   <F>5 10 9</F>
+   <F n="0 0 0">6 7 11</F>
+   <F>6 11 10</F>
+   <F n="0 0 0">7 8 12</F>
+   <F>7 12 11</F>
+   <F i="1" n="0 0 0">9 10 14</F>
+   <F i="1">9 14 13</F>
+   <F n="0 0 0">10 11 15</F>
+   <F>10 15 14</F>
+   <F n="0 0 0">11 12 16</F>
+   <F>11 16 15</F>
+  </Faces>
+ </Definition></Surface></Surfaces>
+ <Parcels>
+  <Parcel name="Lote 1" area="1200." desc="Rectángulo"><CoordGeom>
+   <Line><Start pntRef="101"/><End pntRef="102"/></Line>
+   <Line><Start pntRef="102"/><End pntRef="103"/></Line>
+   <Line><Start pntRef="103"/><End pntRef="104"/></Line>
+   <Line><Start pntRef="104"/><End pntRef="101"/></Line>
+  </CoordGeom></Parcel>
+  <Parcel name="Lote 2"><CoordGeom>
+   <Line><Start>2100. 1000.</Start><End>2100. 1050.</End></Line>
+   <Curve rot="cw" radius="25."><Start>2100. 1050.</Start><Center>2075. 1050.</Center><End>2050. 1050.</End></Curve>
+   <Line><Start>2050. 1050.</Start><End>2050. 1000.</End></Line>
+   <Line><Start>2050. 1000.</Start><End>2100. 1000.</End></Line>
+  </CoordGeom></Parcel>
+ </Parcels>
+ <PlanFeatures name="Rasgos"><PlanFeature name="Cerca"><CoordGeom><Line><Start>2000. 1100. 100.</Start><End>2000. 1200. 101.</End></Line><Line><Start>2000. 1200. 101.</Start><End>2050. 1200. 101.5</End></Line></CoordGeom></PlanFeature></PlanFeatures>
+</LandXML>

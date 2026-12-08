@@ -1,0 +1,58 @@
+{
+  "name": "topopuntos",
+  "productName": "TopoPuntos",
+  "version": "1.0.1",
+  "description": "App de topografía gratuita que funciona sin internet",
+  "homepage": "https://zavalatopografia.github.io/topopuntos/",
+  "author": { "name": "Zavala Topografía", "email": "zavalamartinezadrianantonio7-star@users.noreply.github.com" },
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "abrir": "electron .",
+    "armar": "electron-builder --publish never",
+    "probar": "node prueba-completa.js"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "mx.topopuntos.escritorio",
+    "productName": "TopoPuntos",
+    "copyright": "Zavala Topografía",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "www/**/*"],
+    "asar": true,
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "www/icon-512.png",
+      "artifactName": "TopoPuntos-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "installerLanguages": ["es_ES"],
+      "language": "3082",
+      "shortcutName": "TopoPuntos",
+      "createDesktopShortcut": "always",
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "icon": "www/icon-512.png",
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "artifactName": "TopoPuntos-Mac.${ext}"
+    },
+    "dmg": { "title": "TopoPuntos" },
+    "linux": {
+      "target": [{ "target": "AppImage", "arch": ["x64"] }, { "target": "deb", "arch": ["x64"] }],
+      "icon": "www/icon-512.png",
+      "category": "Science",
+      "maintainer": "Zavala Topografía <zavalamartinezadrianantonio7-star@users.noreply.github.com>",
+      "synopsis": "Topografía sin internet",
+      "artifactName": "TopoPuntos-Linux.${ext}"
+    }
+  }
+}

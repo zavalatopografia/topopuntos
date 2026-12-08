@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<JOBFile jobName="DESLINDE" version="5.6">
+  <FieldBook>
+    <PointRecord ID="0001"><Name>1</Name><Code>VIEJO</Code><Deleted>false</Deleted><Grid><North>1.0</North><East>2.0</East><Elevation>3.0</Elevation></Grid></PointRecord>
+  </FieldBook>
+  <Reductions>
+    <Point><Name>1</Name><Code>ESQ &amp; BARDA</Code><Grid><North>2147512.348</North><East>483215.124</East><Elevation>523.416</Elevation></Grid></Point>
+    <Point><Name>2</Name><Code>POSTE</Code><Grid><North>2147498.902</North><East>483262.871</East><Elevation>522.988</Elevation></Grid></Point>
+    <Point><Name>3</Name><Code>ESQ SE</Code><Grid><North>2147450.517</North><East>483250.302</East><Elevation/></Grid></Point>
+  </Reductions>
+</JOBFile>

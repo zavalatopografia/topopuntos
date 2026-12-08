@@ -5,6 +5,29 @@
 **[Abrir TopoPuntos](https://zavalatopografia.github.io/topopuntos/)** · se usa en el navegador de la
 computadora o del teléfono, y se puede instalar como app ("Agregar a pantalla de inicio" o "Instalar").
 
+## Descargar
+
+Toca solo el de tu sistema: cada enlace baja un solo archivo, el que te toca, siempre de la versión más nueva.
+
+| Sistema | Descarga |
+|---|---|
+| **Windows** 10 y 11 | [TopoPuntos-Windows.exe](https://github.com/zavalatopografia/topopuntos/releases/latest/download/TopoPuntos-Windows.exe) |
+| **Mac** (Intel y Apple M) | [TopoPuntos-Mac.dmg](https://github.com/zavalatopografia/topopuntos/releases/latest/download/TopoPuntos-Mac.dmg) |
+| **Linux**: Ubuntu, Debian, Mint | [TopoPuntos-Linux.deb](https://github.com/zavalatopografia/topopuntos/releases/latest/download/TopoPuntos-Linux.deb) |
+| **Linux**: cualquier otro | [TopoPuntos-Linux.AppImage](https://github.com/zavalatopografia/topopuntos/releases/latest/download/TopoPuntos-Linux.AppImage) |
+| **Android** (con Bluetooth para la estación y el GNSS) | [TopoPuntos-Android.apk](https://github.com/zavalatopografia/topopuntos/releases/latest/download/TopoPuntos-Android.apk) |
+| **iPhone y iPad** | No se descarga: [ábrela en Safari](https://zavalatopografia.github.io/topopuntos/) → Compartir → "Agregar a inicio" |
+
+La primera vez que lo abras:
+
+- **Windows**: si sale "Windows protegió tu PC", toca "Más información" y luego "Ejecutar de todas formas".
+- **Mac**: si dice que no se puede abrir, ve a Ajustes del Sistema → Privacidad y seguridad y toca "Abrir igualmente".
+- **Android**: el teléfono pedirá permiso para "instalar apps desconocidas"; acéptalo. Las versiones nuevas se
+  instalan encima sin perder tus datos.
+
+El botón verde **Code → Download ZIP** de GitHub baja el código de la página, no la app: para usarla, toca tu sistema
+en la tabla de arriba.
+
 ---
 
 ## ¿Qué es?
@@ -133,7 +156,8 @@ Una sola herramienta, gratuita y en español, que:
 | iPhone y iPad | Safari → Compartir → "Agregar a inicio" |
 | Windows, Mac y Linux | Desde el navegador, o con el programa de escritorio |
 
-Los instaladores (APK y programa de escritorio) se publican en **Releases**, en esta misma página de GitHub.
+Los archivos de cada versión están en **[Releases](https://github.com/zavalatopografia/topopuntos/releases)**
+(los enlaces de [Descargar](#descargar) siempre bajan la más nueva).
 
 ## Lo nuevo
 
