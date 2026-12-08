@@ -25,8 +25,7 @@ Para el trabajo de todos los días, en campo o en la oficina:
 
 ## ¿Por qué la hicimos?
 
-La hizo Zavala Topografía, una empresa familiar de topografía, porque eso es lo que necesitábamos en nuestro propio
-trabajo:
+La hizo Zavala Topografía porque eso es lo que necesitábamos en nuestro propio trabajo:
 
 - Cada marca de estación trae su propio programa, y casi siempre es de pago, en inglés y solo para Windows.
 - Muchos programas piden internet o una licencia activa, y en campo casi nunca hay señal.
