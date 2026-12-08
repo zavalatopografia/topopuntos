@@ -123,7 +123,7 @@
 
   function pie(doc, n, total) {
     doc.poligono([[M + 3.2, H - 30.5], [M + 6.6, H - 24.6], [M - 0.2, H - 24.6]], { relleno: NARANJA, trazo: false }); // ▲ vértice
-    doc.texto(M + 10, H - 24, 'Elaborado con Bajada de Puntos', { tam: 7, color: GRIS });
+    doc.texto(M + 10, H - 24, 'Elaborado con TopoPuntos · Zavala Topografía', { tam: 7, color: GRIS });
     doc.texto(W - M, H - 24, 'Hoja ' + n + ' de ' + total, { tam: 7, alinear: 'der', color: GRIS });
   }
 

@@ -152,7 +152,7 @@
           objetos[nCont - 1] = '<< /Length ' + contenido.length + ' >>\nstream\n' + contenido + '\nendstream';
         });
         var info = objetos.length + 1;
-        objetos.push('<< /Producer (Bajada de Puntos) /Title (' + escapar(aWinAnsi(opciones.titulo || 'Documento')) + ') >>');
+        objetos.push('<< /Producer (TopoPuntos) /Title (' + escapar(aWinAnsi(opciones.titulo || 'Documento')) + ') >>');
 
         var salida = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n', offsets = [];
         objetos.forEach(function (o, i) {

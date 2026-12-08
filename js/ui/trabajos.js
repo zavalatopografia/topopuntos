@@ -133,13 +133,14 @@
   function respaldo(id) {
     var t = ix.lista.filter(function (x) { return x.id === id; })[0];
     var claves = id === ix.actual ? foto() : JSON.parse(localStorage.getItem(PREFIJO + id) || '{}');
-    var datos = { app: 'Bajada de Puntos', tipo: 'trabajo', version: 1, nombre: t.nombre, guardado: ahora(), claves: claves };
+    var datos = { app: 'TopoPuntos', tipo: 'trabajo', version: 1, nombre: t.nombre, guardado: ahora(), claves: claves };
     var archivo = t.nombre.replace(/[^\w\-áéíóúñÁÉÍÓÚÑ ]+/g, '_').trim().replace(/\s+/g, '_') || 'trabajo';
-    if (B().guardar) B().guardar(archivo + '.bajada.json', JSON.stringify(datos), 'application/json');
+    if (B().guardar) B().guardar(archivo + '.topopuntos.json', JSON.stringify(datos), 'application/json');
   }
   function abrirRespaldo(texto) {
     var d = null; try { d = JSON.parse(texto); } catch (e) { d = null; }
-    if (!d || d.app !== 'Bajada de Puntos' || d.tipo !== 'trabajo' || !d.claves) { aviso('Ese archivo no es un respaldo de trabajo de Bajada de Puntos.'); return; }
+    // 'Bajada de Puntos' era el nombre de la app antes de TopoPuntos: sus respaldos se siguen abriendo
+    if (!d || (d.app !== 'TopoPuntos' && d.app !== 'Bajada de Puntos') || d.tipo !== 'trabajo' || !d.claves) { aviso('Ese archivo no es un respaldo de trabajo de TopoPuntos.'); return; }
     var nombre = d.nombre || 'Trabajo';
     if (guardados().some(function (t) { return t.nombre === nombre; })) nombre += ' (respaldo)';
     nuevo(nombre, d.claves, 'Trabajo abierto desde el respaldo: ' + nombre + '. Toca "Guardar" para quedártelo.');

@@ -1,6 +1,6 @@
 {
-  "name": "Bajada de Puntos",
-  "short_name": "Bajada Ptos",
+  "name": "TopoPuntos",
+  "short_name": "TopoPuntos",
   "description": "Lee el archivo de coordenadas de cualquier estación total y conviértelo en lista, croquis, CSV o DXF.",
   "lang": "es-MX",
   "start_url": "./",

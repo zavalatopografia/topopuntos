@@ -211,7 +211,7 @@
         var el = $('#' + id);
         el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', calcular);
       });
-      document.addEventListener('bajada:puntos', function () { if (!$('#panel-linea').hidden) calcular(); });
+      U.alCambiarLibreta('linea', calcular);
 
       U.ejemplos = U.ejemplos || {};
       U.ejemplos.linea = function () { cargar(EJEMPLO); calcular(); };

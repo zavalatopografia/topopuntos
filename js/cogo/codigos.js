@@ -62,6 +62,24 @@
   }
 
   /** Nombre de capa válido para DXF (letras, números, guion, guion bajo y $). */
+  /**
+   * Texto para DXF R12: todo en ASCII; acentos, ñ y demás como \U+XXXX y ° como %%d, que es como lo leen AutoCAD,
+   * BricsCAD, QGIS y ezdxf sin importar la página de códigos. Lo que no cabe en \U+XXXX (emoji) sale como "?".
+   */
+  function textoDxf(s) {
+    return String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').replace(/°/g, '%%d').replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '?')
+      .replace(/[^\x20-\x7E]/g, function (c) { return '\\U+' + ('0000' + c.charCodeAt(0).toString(16).toUpperCase()).slice(-4); });
+  }
+  /** Número para DXF con todos sus decimales (nunca se recorta un dato) y nunca en notación 1e-7. */
+  function numeroDxf(v) {
+    if (!Number.isFinite(v) || Math.abs(v) >= 1e21) return '0';
+    var s = String(v);
+    if (!/e/i.test(s)) return s;
+    // "1.5e-7" → "0.00000015": se mueve el punto en el texto (toFixed agregaría dígitos que no son del número)
+    // (con |v| < 1e21 solo pasa con números muy chicos: exponente negativo)
+    var m = /^(-?)(\d)(?:\.(\d+))?e-(\d+)$/i.exec(s);
+    return m ? m[1] + '0.' + new Array(+m[4]).join('0') + m[2] + (m[3] || '') : '0';
+  }
   function capa(codigo) { return String(codigo || 'LINEAS').replace(/[^A-Za-z0-9_\-$]/g, '_').slice(0, 31) || 'LINEAS'; }
 
   /**
@@ -76,12 +94,12 @@
       g.push('0', 'POLYLINE', '8', c, '66', '1', '10', '0', '20', '0', '30', '0', '70', String(8 + (l.cerrada ? 1 : 0)));
       l.indices.forEach(function (i) {
         var p = puntos[i], z = p.z == null || !Number.isFinite(p.z) ? 0 : p.z;
-        g.push('0', 'VERTEX', '8', c, '10', p.e.toFixed(6), '20', p.n.toFixed(6), '30', z.toFixed(6), '70', '32');
+        g.push('0', 'VERTEX', '8', c, '10', numeroDxf(p.e), '20', numeroDxf(p.n), '30', numeroDxf(z), '70', '32');
       });
       g.push('0', 'SEQEND', '8', c);
     });
     return g;
   }
 
-  return { PREDETERMINADOS: PREDETERMINADOS, lineasPorCodigo: lineasPorCodigo, dxfPolilineas: dxfPolilineas, capa: capa };
+  return { PREDETERMINADOS: PREDETERMINADOS, lineasPorCodigo: lineasPorCodigo, dxfPolilineas: dxfPolilineas, capa: capa, textoDxf: textoDxf, numeroDxf: numeroDxf };
 });

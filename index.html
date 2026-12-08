@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bajada de Puntos</title>
+<title>TopoPuntos</title>
 <meta name="description" content="Lee el archivo de coordenadas de cualquier estación total y conviértelo en lista, croquis, CSV o DXF.">
 <meta name="theme-color" content="#0E2747">
 <link rel="manifest" href="manifest.webmanifest">
@@ -63,6 +63,10 @@ h1 span{color:var(--accent-text)}
 /* el triángulo naranja (vértice) antes de los títulos chicos, como en zavalatopografia.com.mx */
 header.top .eyebrow::before,.calc-grupo h3::before{content:"";display:inline-block;width:.7em;height:.62em;margin-right:.5em;
   background:var(--hot);clip-path:polygon(50% 0,100% 100%,0 100%);vertical-align:.02em}
+/* crédito al pie: chico, en gris, como la firma de un plano */
+.credito{text-align:center;font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;color:var(--muted);padding:4px 0 10px}
+.credito a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
+.credito a:hover{border-bottom-color:var(--hot)}
 
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px}
 .import{padding:14px;display:flex;flex-direction:column;gap:12px}
@@ -119,7 +123,8 @@ svg#plot{display:block;width:100%;height:auto;max-width:100%;background:var(--pl
 #plot .ui{fill:var(--plot-muted);font:11px var(--mono)}
 #plot .uistroke{stroke:var(--plot-muted);stroke-width:2;fill:none}
 #plot .northfill{fill:var(--plot-ink)}
-.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+.empty{padding:40px 16px;text-align:center;color:var(--muted);white-space:normal}
+.mas-filas td.empty{padding:12px 16px}
 
 .list{min-width:0;display:flex;flex-direction:column}
 .tablebox{overflow:auto;max-height:560px}
@@ -137,11 +142,13 @@ td input:focus{border-color:var(--mark);background:var(--surface);outline:none}
    recorrer de lado. Botones de arriba parejos. */
 @media (max-width:600px){
   .panel.list thead{display:none}
+  /* sin esto, la tabla (vacía o con "Mostrar más") medía más que la pantalla y el teléfono achicaba toda la página */
+  .panel.list table,.panel.list tbody,.panel.list tbody tr:not([data-i]),.panel.list tbody tr:not([data-i]) td{display:block}
   .panel.list tbody tr[data-i]{display:grid;grid-template-columns:minmax(2em,auto) repeat(4,minmax(0,1fr)) auto;grid-template-areas:"pid desc desc desc desc del" "n n e e z z";
     gap:2px 10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
   .panel.list tbody tr[data-i] td{border:0;padding:0;background:none}
   .panel.list tbody tr.sel{background:var(--hot-soft)}
-  .panel.list td.pid{grid-area:pid;font-size:.95rem}
+  .panel.list td.pid{grid-area:pid;font-size:.95rem;white-space:normal;overflow-wrap:anywhere;max-width:40vw}
   .panel.list tr[data-i] td:nth-child(5){grid-area:desc}
   .panel.list tr[data-i] td:nth-child(6){grid-area:del}
   .panel.list tr[data-i] td:nth-child(2){grid-area:n}
@@ -297,7 +304,7 @@ pre#rawLog{font:12px/1.4 var(--mono);background:var(--sunk);border:1px solid var
   <header class="top">
     <div>
       <div class="eyebrow">Estación total → lista digital</div>
-      <h1>Bajada de <span>Puntos</span></h1>
+      <h1>Topo<span>Puntos</span></h1>
       <p class="sub">Abre el archivo que exportaste de la estación a la USB. La app detecta el formato, ordena los puntos y te los deja listos para Excel, AutoCAD o WhatsApp.</p>
     </div>
   </header>
@@ -395,6 +402,7 @@ pre#rawLog{font:12px/1.4 var(--mono);background:var(--sunk);border:1px solid var
         <select id="outFmt">
           <option value="c3d-pnezd">Civil 3D · PNEZD (Punto, Norte, Este, Elevación, Descripción)</option>
           <option value="c3d-penzd">Civil 3D · PENZD (Punto, Este, Norte, Elevación, Descripción)</option>
+          <option value="dxf">AutoCAD · DXF (puntos con número, descripción y elevación; líneas)</option>
           <option value="excel">Excel · con encabezados</option>
         </select>
       </label>
@@ -418,7 +426,6 @@ pre#rawLog{font:12px/1.4 var(--mono);background:var(--sunk);border:1px solid var
     <div class="actions">
       <button id="shareBtn" class="primary" type="button">Enviar a la nube o compartir</button>
       <button id="csvBtn" type="button">Guardar archivo</button>
-      <button id="dxfBtn" type="button">Guardar DXF para AutoCAD (.zip)</button>
       <button id="copyBtn" type="button">Copiar lista</button>
     </div>
     <p>En Civil 3D: <b>Insertar → Importar puntos desde archivo</b>, elige el archivo y el formato "PNEZD (comma delimited)" (o "PENZD" si exportaste así). "Enviar a la nube" abre el menú del teléfono para mandarlo a Drive, OneDrive, correo o WhatsApp.</p>
@@ -439,6 +446,7 @@ pre#rawLog{font:12px/1.4 var(--mono);background:var(--sunk);border:1px solid var
       <li>De archivos lee coordenadas ya calculadas. La app Android, además, recibe puntos en vivo por Bluetooth y calcula coordenadas cuando la estación manda ángulos y distancia.</li>
     </ul>
   </details>
+  <footer class="credito" translate="no">TopoPuntos · hecha por <a href="https://zavalatopografia.com.mx" target="_blank" rel="noopener" data-internet>Zavala Topografía</a></footer>
 </div>
 <div id="toast" class="toast" hidden></div>
 
@@ -447,9 +455,20 @@ pre#rawLog{font:12px/1.4 var(--mono);background:var(--sunk);border:1px solid var
 const $ = s => document.querySelector(s);
 const state = { name:'', fmt:'', rows:null, order:'auto', usedOrder:'', pts:[], sel:null, poly:false, note:'' , sample:false};
 const ORDERS = ['PNEZD','PENZD','PNEZ','PENZ','NEZD','ENZD','NEZ','ENZ','PDNEZ','PDENZ'];
+const MAS_FILAS=1000; let filasMax=MAS_FILAS; // filas de la libreta que se muestran (renderTable)
 
 /* ---------- helpers ---------- */
-function num(s){ if(s==null) return NaN; s=String(s).trim().replace(/^"|"$/g,''); if(!/^[+-]?\d+([.,]\d+)?$/.test(s)) return NaN; return parseFloat(s.replace(',','.')); }
+// también ".5" y la notación científica que deja Excel ("2.000123E+06")
+function num(s){ if(s==null) return NaN; s=String(s).trim().replace(/^"|"$/g,''); if(!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/.test(s)) return NaN; return parseFloat(s.replace(',','.')); }
+/* "2.000123e6" → "2000123": el mismo número escrito sin exponente (moviendo el punto, sin perder dígitos). */
+function sinExponente(s){
+  const m=/^([+-]?)(\d*)(?:[.,](\d*))?[eE]([+-]?\d+)$/.exec(s); if(!m) return s;
+  let dig=(m[2]||'')+(m[3]||''), punto=(m[2]||'').length+parseInt(m[4],10);
+  if(punto<=0){ dig='0'.repeat(1-punto)+dig; punto=1; }
+  if(punto>dig.length) dig+='0'.repeat(punto-dig.length);
+  const a=dig.slice(0,punto).replace(/^0+(?=\d)/,''), b=dig.slice(punto).replace(/0+$/,'');
+  return m[1]+a+(b?'.'+b:'');
+}
 function f3(v){ return (v==null||isNaN(v)) ? '' : v.toFixed(3); }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function norm(s){ return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z]/g,''); }
@@ -458,7 +477,7 @@ function toast(msg, undo){
   if(undo){ const b=document.createElement('button'); b.textContent='Deshacer'; b.onclick=()=>{undo(); t.hidden=true;}; t.appendChild(b); }
   t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true, undo?6000:Math.max(2800,msg.length*55)); // los largos duran más
 }
-function foto(){ return JSON.stringify({name:state.name,fmt:state.fmt,rows:state.rows,order:state.order,pts:state.pts,sample:state.sample,note:state.note,unidad:state.unidad,avisoUnidad:state.avisoUnidad,dibujo:state.dibujo||null,campo:state.campo||null,landxml:state.landxml||null}); }
+function foto(){ return JSON.stringify({name:state.name,fmt:state.fmt,rows:state.rows,order:state.order,usedOrder:state.usedOrder||'',ambiguous:!!state.ambiguous,pts:state.pts,sample:state.sample,note:state.note,unidad:state.unidad,avisoUnidad:state.avisoUnidad,dibujo:state.dibujo||null,campo:state.campo||null,landxml:state.landxml||null}); }
 function save(){
   const json=foto();
   recordar(json);
@@ -482,7 +501,7 @@ function recordar(json){
 }
 function aplicarFoto(json){
   historia.aplicando=true;
-  const s=JSON.parse(json); ['name','fmt','rows','order','pts','sample','note','unidad','avisoUnidad','dibujo','campo','landxml'].forEach(k=>{ state[k]=s[k]; });
+  const s=JSON.parse(json); ['name','fmt','rows','order','usedOrder','ambiguous','pts','sample','note','unidad','avisoUnidad','dibujo','campo','landxml'].forEach(k=>{ state[k]=s[k]; });
   state.sel=null; save(); historia.ultimo=json; historia.aplicando=false; render(); botonesHistoria();
 }
 function deshacer(){ if(!historia.atras.length){ toast('No hay nada que deshacer'); return; } historia.adelante.push(historia.ultimo); aplicarFoto(historia.atras.pop()); historia.previaJuntable=false; toast('Se deshizo el último cambio de la libreta'); }
@@ -491,7 +510,7 @@ function botonesHistoria(){ const a=$('#deshacerBtn'), b=$('#rehacerBtn'); if(a)
 
 /* ---------- parsers ---------- */
 function parseText(text){
-  text = text.replace(/^﻿/,'').replace(/\r/g,'');
+  text = text.replace(/^﻿/,'').replace(/\r\n?/g,'\n'); // también los archivos con solo CR (Mac antiguas)
   const lines = text.split('\n').filter(l=>l.trim());
   if(!lines.length) return {fmt:'Vacío', pts:[]};
   // Carlson RW5, Nikon RAW, Trimble JobXML, LandXML (js/lectores/estaciones.js)
@@ -537,12 +556,31 @@ function parseSDR(lines){
 function splitRows(lines){
   const sample=lines.slice(0,30);
   const cands=[',',';','\t','|'];
-  let delim=null;
-  for(const c of cands){ const counts=sample.map(l=>l.split(c).length-1); if(counts.filter(x=>x>=2).length>=sample.length*0.7){ delim=c; break; } }
+  // el separador que usan más renglones (un renglón de basura o de notas no lo cambia)
+  let delim=null, mejor=0;
+  for(const c of cands){ const k=sample.filter(l=>l.split(c).length-1>=2).length; if(k>mejor && k>=sample.length*0.5){ delim=c; mejor=k; } }
+  const numericos=f=>f.filter(x=>x!==''&&!isNaN(num(x))).length;
   return lines.map(l=>{
-    let f = delim ? l.split(delim) : l.trim().split(/\s+/);
-    return f.map(x=>x.trim().replace(/^"|"$/g,''));
-  }).map((r,i)=>({f:r, ws:!delim}));
+    let f=partirRenglon(l,delim);
+    // un renglón con otro separador (archivos pegados de varios lados): se parte con el suyo
+    if(numericos(f)<2) for(const c of cands.concat([null])){ if(c===delim) continue; const g=partirRenglon(l,c); if(numericos(g)>=2){ f=g; break; } }
+    return {f, ws:!delim};
+  });
+}
+/* Parte un renglón por el separador, respetando lo que va "entre comillas" (con "" para una comilla), como Excel. */
+function partirRenglon(l,delim){
+  if(!delim) return l.trim().split(/\s+/).map(x=>x.replace(/^"|"$/g,''));
+  if(l.indexOf('"')<0) return l.split(delim).map(x=>x.trim());
+  const f=[]; let campo='', dentro=false;
+  for(let i=0;i<l.length;i++){
+    const c=l[i];
+    if(dentro){ if(c==='"'){ if(l[i+1]==='"'){ campo+='"'; i++; } else dentro=false; } else campo+=c; }
+    else if(c==='"' && campo.trim()==='') { campo=''; dentro=true; }
+    else if(c===delim){ f.push(campo.trim()); campo=''; }
+    else campo+=c;
+  }
+  f.push(campo.trim());
+  return f;
 }
 const NAMES={P:['p','pt','pto','punto','point','id','no','num','numero','nombre','name','estacion','pnt'],N:['n','norte','northing','y','coordy','north','nort'],E:['e','este','easting','x','coordx','east'],Z:['z','elev','elevacion','cota','h','altura','elevation','alt'],D:['d','desc','descripcion','description','codigo','code','cod','clave','nota','obs','observacion','observaciones','note','descriptor']};
 function headerMap(row){
@@ -553,11 +591,22 @@ function headerMap(row){
 }
 function autoOrder(rows){
   const nc=Math.max(...rows.slice(0,50).map(r=>r.f.length));
-  const ratio=[]; for(let i=0;i<nc;i++){ const s=rows.slice(0,60); ratio[i]=s.filter(r=>!isNaN(num(r.f[i]))).length/s.length; }
-  const numeric=ratio.map((r,i)=>r>=0.8?i:-1).filter(i=>i>=0);
+  // qué columnas son números: se cuentan las celdas con algo (una elevación que falta no cuenta en contra)
+  const s=rows.slice(0,60), ratio=[];
+  for(let i=0;i<nc;i++){ const llenas=s.filter(r=>r.f[i]!=null&&r.f[i]!==''); ratio[i]=llenas.length>=s.length*0.5 ? llenas.filter(r=>!isNaN(num(r.f[i]))).length/llenas.length : 0; }
+  const numeric=ratio.map((r,i)=>r>=0.7?i:-1).filter(i=>i>=0);
+  // tres columnas de números: P, N, E si la primera parece de números de punto (enteros distintos y mucho más chicos que
+  // las coordenadas), si no N, E, Z
+  const pareceNumeroDePunto=()=>{
+    const v=s.map(r=>r.f[0]).filter(x=>x!=null&&x!==''); if(!v.length || v.some(x=>!/^\d+$/.test(x))) return false;
+    if(new Set(v).size!==v.length) return false;
+    const prom=i=>{ const w=s.map(r=>Math.abs(num(r.f[i]))).filter(x=>!isNaN(x)); return w.reduce((a,b)=>a+b,0)/(w.length||1); };
+    return prom(numeric[1])>10*prom(0) && prom(numeric[2])>10*prom(0);
+  };
   let P=-1, coords;
   if(!numeric.includes(0)){ P=0; coords=numeric.filter(i=>i>0).slice(0,3); }
   else if(numeric.length>=4){ P=0; coords=numeric.filter(i=>i>0).slice(0,3); }
+  else if(numeric.length===3 && pareceNumeroDePunto()){ P=0; coords=numeric.filter(i=>i>0); }
   else coords=numeric.slice(0,3);
   if(coords.length<2) return null;
   const avg=i=>{ const v=rows.map(r=>Math.abs(num(r.f[i]))).filter(x=>!isNaN(x)); return v.reduce((a,b)=>a+b,0)/v.length; };
@@ -595,7 +644,7 @@ function buildFromRows(){
     if(m.Dcol!=null && m.Dcol>=0) d=f[m.Dcol]||'';
     else if(m.Dfrom!=null && m.Dfrom>=0){ const used=new Set([m.P,m.N,m.E,m.Z]); d=f.slice(m.Dfrom).filter((x,i)=>!used.has(i+m.Dfrom)).join(' ').trim(); }
     // txt: el texto original de cada coordenada, para exportar exactamente los mismos dígitos del archivo
-    const crudo=s=>String(s??'').trim().replace(/^"|"$/g,'').replace(',','.');
+    const crudo=s=>sinExponente(String(s??'').trim().replace(/^"|"$/g,'').replace(',','.'));
     pts.push({p: m.P>=0 ? (f[m.P]||String(auto)) : String(auto), n, e, z:isNaN(z)?null:z, d,
       txt:{n:crudo(f[m.N]), e:crudo(f[m.E]), z:isNaN(z)?'':crudo(f[m.Z])}});
     auto++;
@@ -663,7 +712,7 @@ function juntarLandxml(a,b,unidadB){
 /* Lee el texto y lo pone en "state" (sin guardar ni dibujar). */
 function prepararCarga(text, name, isSample){
   const r=parseText(text);
-  state.name=name||'texto pegado'; state.sel=null; state.order='auto'; state.sample=!!isSample; state.ambiguous=false;
+  state.name=name||'texto pegado'; state.sel=null; filasMax=MAS_FILAS; state.order='auto'; state.sample=!!isSample; state.ambiguous=false;
   state.unidad=r.unidad||'m';
   state.campo=r.campo||null; // libreta de campo (ángulos y distancias) para volver a calcular en Cálculos
   state.landxml=r.landxml||null; // superficies, ejes y predios de un LandXML (en la unidad del archivo; ver Bajada.landxml)
@@ -720,8 +769,20 @@ async function decidirYCargar(text,name){
   if(modo==='agregar'){ agregarTexto(text,name); jump(); return; }
   if(modo==='reemplazar'){ load(text,name); jump(); }
 }
-function readFile(f){ if(!f) return; const rd=new FileReader(); rd.onload=()=>{ decidirYCargar(rd.result,f.name); }; rd.onerror=()=>toast('No se pudo leer el archivo. Prueba con "Pegar texto".'); rd.readAsText(f); }
-['change','input'].forEach(ev=>$('#file').addEventListener(ev, e=>{ const f=e.target.files&&e.target.files[0]; if(f){ readFile(f); setTimeout(()=>{ e.target.value=''; },0); } }));
+/* El texto de un archivo: en UTF-8 si lo es; si no, en Windows-1252 ("ANSI", como guardan muchas estaciones y el Bloc de notas
+   viejo), para que la ñ y los acentos no salgan como �. También UTF-16 (con su marca al inicio). */
+function textoDeBytes(b){
+  if(b.length>=2&&b[0]===0xFF&&b[1]===0xFE) return new TextDecoder('utf-16le').decode(b.subarray(2));
+  if(b.length>=2&&b[0]===0xFE&&b[1]===0xFF) return new TextDecoder('utf-16be').decode(b.subarray(2));
+  try{ return new TextDecoder('utf-8',{fatal:true}).decode(b); }catch(e){ return new TextDecoder('windows-1252').decode(b); }
+}
+function leerTextoArchivo(f){
+  return new Promise((ok,ko)=>{ const rd=new FileReader(); rd.onload=()=>ok(textoDeBytes(new Uint8Array(rd.result))); rd.onerror=()=>ko(rd.error); rd.readAsArrayBuffer(f); });
+}
+function readFile(f){ if(!f) return; leerTextoArchivo(f).then(t=>decidirYCargar(t,f.name), ()=>toast('No se pudo leer el archivo. Prueba con "Pegar texto".')); }
+// 'input' y 'change' llegan juntos con el mismo archivo: se lee una sola vez (si no, la pregunta "¿Dónde pongo…?" salía dos veces)
+let archivoEnCurso=null;
+['change','input'].forEach(ev=>$('#file').addEventListener(ev, e=>{ const f=e.target.files&&e.target.files[0]; if(f&&f!==archivoEnCurso){ archivoEnCurso=f; readFile(f); setTimeout(()=>{ e.target.value=''; archivoEnCurso=null; },0); } }));
 function jump(){ const el=document.querySelector('.stats'); if(el&&el.scrollIntoView) el.scrollIntoView({behavior:'smooth',block:'start'}); }
 const drop=$('#drop');
 ['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault(); drop.classList.add('over');}));
@@ -895,19 +956,27 @@ $('#plot').addEventListener('dblclick',ev=>{ ev.preventDefault(); ajustarVista()
 $('#ajustarVista').onclick=ajustarVista;
 function select(i,scroll){
   state.sel=(state.sel===i)?null:i; renderPlot();
+  if(state.sel!=null && !document.querySelector('#tbody tr[data-i="'+state.sel+'"]')) renderTable(); // estaba entre las filas que no se muestran
   document.querySelectorAll('#tbody tr').forEach(tr=>tr.classList.toggle('sel', +tr.dataset.i===state.sel));
   if(scroll && state.sel!=null){ const tr=document.querySelector('#tbody tr[data-i="'+i+'"]'); if(tr) tr.scrollIntoView({block:'nearest'}); }
 }
 function renderTable(){
   const tb=$('#tbody'); const q=norm($('#q').value||'');
   if(!state.pts.length){ tb.innerHTML='<tr><td colspan="6" class="empty">Aquí aparecerán los puntos con su número, coordenadas y descripción.</td></tr>'; return; }
-  tb.innerHTML=state.pts.map((p,i)=>{
-    if(q && !norm(p.p+' '+p.d).includes(q)) return '';
-    return '<tr data-i="'+i+'"'+(state.sel===i?' class="sel"':'')+'><td class="pid">'+esc(p.p)+'</td><td class="num">'+f3(p.n)+'</td><td class="num">'+f3(p.e)+'</td><td class="num">'+f3(p.z)+'</td>'+
-      '<td><input id="d'+i+'" data-i="'+i+'" value="'+esc(p.d)+'" aria-label="Descripción del punto '+esc(p.p)+'"></td><td><button class="del" data-del="'+i+'" type="button" aria-label="Quitar punto '+esc(p.p)+'">×</button></td></tr>';
-  }).join('');
+  // con libretas enormes se muestran las primeras filas (y la del punto elegido); las demás, con "Mostrar más" o buscando
+  const filas=[]; let ocultas=0;
+  state.pts.forEach((p,i)=>{
+    if(q && !norm(p.p+' '+p.d).includes(q)) return;
+    if(filas.length>=filasMax && state.sel!==i){ ocultas++; return; }
+    filas.push('<tr data-i="'+i+'"'+(state.sel===i?' class="sel"':'')+'><td class="pid">'+esc(p.p)+'</td><td class="num">'+f3(p.n)+'</td><td class="num">'+f3(p.e)+'</td><td class="num">'+f3(p.z)+'</td>'+
+      '<td><input id="d'+i+'" data-i="'+i+'" value="'+esc(p.d)+'" aria-label="Descripción del punto '+esc(p.p)+'"></td><td><button class="del" data-del="'+i+'" type="button" aria-label="Quitar punto '+esc(p.p)+'">×</button></td></tr>');
+  });
+  if(ocultas) filas.push('<tr class="mas-filas"><td colspan="6" class="empty">Faltan '+ocultas.toLocaleString('es-MX')+' puntos por mostrar (todos se exportan y se dibujan). '+
+    'Búscalos arriba o <button type="button" data-mas>Mostrar '+Math.min(ocultas,MAS_FILAS).toLocaleString('es-MX')+' más</button></td></tr>');
+  tb.innerHTML=filas.join('');
 }
 $('#tbody').addEventListener('click',e=>{
+  if(e.target.closest('[data-mas]')){ filasMax+=MAS_FILAS; renderTable(); return; }
   const d=e.target.closest('[data-del]');
   if(d){ const i=+d.dataset.del; const removed=state.pts.splice(i,1)[0]; state.sel=null; save(); render();
     toast('Punto '+removed.p+' quitado', ()=>{ state.pts.splice(i,0,removed); save(); render(); }); return; }
@@ -923,9 +992,11 @@ function baseName(){ return (state.name||'puntos').replace(/\.[^.]+$/,'').replac
 /* ---------- exportación (Civil 3D, Excel, nube) ---------- */
 function cleanDesc(d){ return String(d||'').replace(/[",;\r\n\t]+/g,' ').replace(/\s+/g,' ').trim(); }
 /* Decimales al exportar: 3 (como siempre) o más; 'todos' = exactamente lo que trae el archivo (nunca en notación 1e-7). */
+/* Convertir (js/ui/convertir.js) exporta un archivo sin cambiar lo elegido en Exportar: decimales y unidad van aquí mientras dura. */
+let salidaForzada=null;
 function fx(v,txt){
   if(v==null||isNaN(v)) return '';
-  const d=($('#outDec')||{}).value||'3';
+  const d=(salidaForzada&&salidaForzada.dec)||($('#outDec')||{}).value||'3';
   if(d!=='todos') return v.toFixed(+d);
   if(txt && parseFloat(txt)===v) return txt;   // el texto tal cual venía en el archivo
   let s=String(v); if(/e/i.test(s)) s=v.toFixed(15).replace(/0+$/,'').replace(/\.$/,'');
@@ -934,7 +1005,7 @@ function fx(v,txt){
 const tx=(p,k)=>p.txt&&p.txt[k];
 /* Unidad de salida (Exportar → Unidades). La app trabaja en metros; si se exporta en la misma unidad en que vino
    el archivo, salen sus números originales (con todos sus dígitos). */
-function uniSalida(){ return ($('#outUni')||{}).value||'m'; }
+function uniSalida(){ return (salidaForzada&&salidaForzada.uni)||($('#outUni')||{}).value||'m'; }
 function cs(p,k){
   const u=uniSalida(); if(p[k]==null) return '';
   if(u==='m') return fx(p[k],tx(p,k));
@@ -952,7 +1023,9 @@ function exportText(fmt){
     const cell=v=>{ v=String(v??''); return /[",\n;\t]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
     const un={m:'',ft:' (pies)',usft:' (pies EE.UU.)'}[uniSalida()];
     const lines=[['Punto','Norte'+un,'Este'+un,'Elevacion'+un,'Descripcion'].join(sep)];
-    state.pts.forEach(p=>lines.push([p.p,cs(p,'n'),cs(p,'e'),cs(p,'z'),p.d].map(cell).join(sep)));
+    // un texto que empieza con = + - @ Excel lo toma como fórmula (y puede abrir enlaces): con un tabulador delante queda como texto
+    const texto=v=>{ v=String(v??''); return fmt==='excel' && /^[=+\-@]/.test(v) && isNaN(num(v)) ? '\t'+v : v; };
+    state.pts.forEach(p=>lines.push([texto(p.p),cs(p,'n'),cs(p,'e'),cs(p,'z'),texto(p.d)].map(cell).join(sep)));
     return lines.join('\r\n');
   }
   const penzd=fmt==='c3d-penzd';
@@ -960,11 +1033,13 @@ function exportText(fmt){
     const N=cs(p,'n'), E=cs(p,'e'), Z=cs(p,'z');
     return (penzd?[id,E,N,Z,cleanDesc(p.d)]:[id,N,E,Z,cleanDesc(p.d)]).join(','); }).join('\r\n')+'\r\n';
 }
-function exportFile(){
-  const fmt=$('#outFmt').value;
+function exportFile(pedido){
+  const fmt=pedido||$('#outFmt').value;
   // formatos que agregan otros archivos (KML, LandXML: js/ui/exportar-mas.js); regresan null si falta un dato
   if(window.FormatosExtra && window.FormatosExtra[fmt]) return window.FormatosExtra[fmt]({pts:state.pts, base:baseName(), unidad:uniSalida(),
-    formato:(v,p,k)=>cs(p,k), formatoMetros:(v,p,k)=>fx(v,tx(p,k))});
+    formato:(v,p,k)=>cs(p,k), formatoMetros:(v,p,k)=>fx(v,tx(p,k)), zona:salidaForzada?salidaForzada.zona:null, dec:salidaForzada?salidaForzada.dec:null, soloPuntos:!!salidaForzada});
+  // DXF en .zip, como los demás DXF de la app (así pasa por WhatsApp y correo)
+  if(fmt==='dxf') return {name:baseName()+'_dxf.zip', data:zipStore(baseName()+'.dxf',new TextEncoder().encode(dxfText())), mime:'application/zip'};
   if(fmt==='excel') return {name:baseName()+'.csv', data:'﻿'+exportText(fmt), mime:'text/csv'};
   return {name:baseName()+(fmt==='c3d-penzd'?'_PENZD':'_PNEZD')+'.csv', data:exportText(fmt), mime:'text/csv'};
 }
@@ -982,7 +1057,8 @@ async function offer(filename,data,mime,sinRevisarPuntos){
   const blob=data instanceof Blob?new Blob([data],{type:mime}):new Blob([data],{type:mime});
   const url=URL.createObjectURL(blob); const a=document.createElement('a');
   a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),4000); toast('Archivo guardado en Descargas');
+  // en el programa de escritorio sale la ventana de "Guardar como": el aviso, con la ruta, lo da él cuando de verdad se guarda
+  setTimeout(()=>URL.revokeObjectURL(url),window.Escritorio?60000:4000); if(!window.Escritorio) toast('Archivo guardado en Descargas');
 }
 async function shareFile(){
   if(!state.pts.length){ toast('Primero abre un archivo con puntos.'); return; }
@@ -996,7 +1072,6 @@ async function shareFile(){
 }
 $('#shareBtn').onclick=shareFile;
 $('#csvBtn').onclick=()=>{ if(!state.pts.length){ toast('Primero abre un archivo con puntos.'); return; } const f=exportFile(); if(f) offer(f.name,f.data,f.mime); };
-$('#dxfBtn').onclick=()=>{ if(!state.pts.length){ toast('Primero abre un archivo con puntos.'); return; } const dxf=new TextEncoder().encode(dxfText()); offer(baseName()+'_dxf.zip', zipStore(baseName()+'.dxf', dxf), 'application/zip'); };
 function copyText(txt, okMsg){
   if(window.Estacion){ window.Estacion.copy(txt); toast(okMsg); return; }
   const fallback=()=>{ const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(e){} ta.remove(); toast(ok?okMsg:'No se pudo copiar automáticamente en esta vista.'); };
@@ -1179,17 +1254,23 @@ function dxfText(){
   const P=puntosSalida(), f=UNIDADES[uniSalida()].f; // el dibujo sale en la unidad de Exportar
   const b=bounds(); const ext=Math.max(b.maxE-b.minE,b.maxN-b.minN,1)/f; const h=+(ext/120).toFixed(3)||0.5;
   const L=['0','SECTION','2','ENTITIES'];
-  const t=(layer,x,y,z,txt)=>L.push('0','TEXT','8',layer,'10',x.toFixed(4),'20',y.toFixed(4),'30',z.toFixed(4),'40',String(h),'1',String(txt).replace(/[\r\n]/g,' '));
+  // textos en ASCII (\U+XXXX para acentos y ñ, como AutoCAD en R12) y coordenadas con todos sus decimales (js/cogo/codigos.js)
+  const K=window.COGO.codigos, nd=K.numeroDxf;
+  const t=(layer,x,y,z,txt)=>L.push('0','TEXT','8',layer,'10',x.toFixed(4),'20',y.toFixed(4),'30',nd(z),'40',String(h),'1',K.textoDxf(txt));
   P.forEach(p=>{ const z=p.z??0;
-    L.push('0','POINT','8','PUNTOS','10',p.e.toFixed(4),'20',p.n.toFixed(4),'30',z.toFixed(4));
+    L.push('0','POINT','8','PUNTOS','10',nd(p.e),'20',nd(p.n),'30',nd(z));
     t('NUMEROS',p.e+h*0.6,p.n+h*0.6,z,p.p);
     if(p.d) t('DESCRIPCION',p.e+h*0.6,p.n-h*1.4,z,p.d);
     if(p.z!=null) t('ELEVACION',p.e+h*0.6,p.n-(p.d?h*3.2:h*1.4),z,f3(p.z));
   });
   if(window.Lineas) Array.prototype.push.apply(L,window.Lineas.dxf(P)); // polilíneas por código, una capa por código
-  (state.dibujo||[]).forEach(l=>{ // las líneas del dibujo que se abrió (DXF), en su misma capa
-    L.push('0','LWPOLYLINE','8',String(l.capa||'0').replace(/[\r\n]/g,' '),'90',String(l.v.length),'70','0');
-    l.v.forEach(q=>L.push('10',(q.e/f).toFixed(4),'20',(q.n/f).toFixed(4)));
+  // las líneas del dibujo que se abrió (DXF), en su misma capa. POLYLINE/VERTEX/SEQEND como el resto del archivo (DXF R12):
+  // LWPOLYLINE no existe en R12 y hay programas que no abren el archivo. Si las líneas traen elevación, salen en 3D.
+  (state.dibujo||[]).forEach(l=>{
+    const c=K.capa(l.capa||'0'), tres=l.v.some(q=>q.z!=null&&isFinite(q.z)&&q.z!==0);
+    L.push('0','POLYLINE','8',c,'66','1','10','0','20','0','30','0','70',String((tres?8:0)+(l.cerrada?1:0)));
+    l.v.forEach(q=>L.push('0','VERTEX','8',c,'10',nd(q.e/f),'20',nd(q.n/f),'30',nd(tres&&q.z!=null&&isFinite(q.z)?q.z/f:0),'70',tres?'32':'0'));
+    L.push('0','SEQEND','8',c);
   });
   L.push('0','ENDSEC','0','EOF'); return L.join('\r\n')+'\r\n';
 }
@@ -1210,6 +1291,29 @@ window.Bajada={
   copiar:(txt,msg)=>copyText(txt,msg),
   aviso:msg=>toast(msg),
   cargarTexto:(texto,nombre,esEjemplo)=>load(texto,nombre,esEjemplo),
+  /* Convertir un archivo a otro formato sin tocar la libreta abierta (js/ui/convertir.js). Los números salen como vienen en el
+     archivo (todos sus decimales, en su misma unidad), salvo que op diga otra cosa. Regresa {archivo:{name,data,mime}|null,
+     puntos, lineas, fmt (el formato que se reconoció), unidad, aviso}. */
+  leerArchivo:f=>leerTextoArchivo(f),
+  convertir:(texto,nombre,fmt,op)=>{
+    op=op||{};
+    const antes={}, sel=state.sel, vistaAntes=Object.assign({},vista); CAMPOS_LIBRETA.forEach(k=>{ antes[k]=state[k]; });
+    try{
+      const previo=window.LECTORES&&window.LECTORES.leer(texto);
+      if(previo&&previo.aviso&&!(previo.pts&&previo.pts.length)) return {archivo:null,puntos:0,lineas:0,fmt:previo.fmt,aviso:previo.aviso};
+      prepararCarga(texto,nombre,false);
+      if(op.orden&&state.rows){ state.order=op.orden; buildFromRows(); }
+      const r={archivo:null,puntos:state.pts.length,lineas:(state.dibujo||[]).length,fmt:state.fmt,unidad:state.unidad,aviso:state.avisoUnidad||'',orden:state.usedOrder||'',ambiguo:!!state.ambiguous};
+      if(!state.pts.length){ r.aviso=state.landxml?'Ese LandXML no trae puntos: no hay qué convertir.':'No encontré coordenadas en ese archivo.'; return r; }
+      salidaForzada={dec:op.dec||'todos', uni:op.uni||state.unidad||'m', zona:op.zona==null?'':String(op.zona)};
+      // si el formato no se puede (p. ej. KML con puntos que no son UTM), el aviso va en el renglón de ese archivo
+      try{ if(fmt==='dxf') r.archivo={name:baseName()+'.dxf', data:dxfText(), mime:'application/dxf'};
+        else r.archivo=exportFile(fmt); }
+      catch(e){ r.archivo=null; r.aviso=e.message||String(e); }
+      return r;
+    }catch(e){ return {archivo:null,puntos:0,lineas:0,fmt:'',aviso:e.message||String(e)}; }
+    finally{ salidaForzada=null; CAMPOS_LIBRETA.forEach(k=>{ state[k]=antes[k]; }); state.sel=sel; Object.assign(vista,vistaAntes); }
+  },
   redibujar:()=>renderPlot(),
   // Cambia las coordenadas de todos los puntos con fn(p) → {n, e}; el aviso trae "Deshacer".
   deshacer:()=>deshacer(), rehacer:()=>rehacer(),
@@ -1289,13 +1393,16 @@ if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.s
 <script src="js/lectores/landxml.js"></script>
 <script src="js/lectores/estaciones.js"></script>
 <script src="js/datos/zonas-utm.js"></script>
+<script src="js/datos/novedades.js"></script>
 <script src="js/lib/pdf.js"></script>
+<script src="js/lib/xlsx.js"></script>
 <script src="js/lib/ntrip.js"></script>
 <script src="js/ui/lineas.js"></script>
 <script src="js/ui/internet.js"></script>
 <script src="js/ui/gnss-vivo.js"></script>
 <script src="js/ui/exportar-mas.js"></script>
 <script src="js/ui/trabajos.js"></script>
+<script src="js/ui/convertir.js"></script>
 <script src="js/ui/calculos.js"></script>
 <script src="js/ui/calc-inversa.js"></script>
 <script src="js/ui/calc-radiacion.js"></script>
@@ -1320,5 +1427,7 @@ if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.s
 <script src="js/ui/calc-transformacion.js"></script>
 <script src="js/ui/tutorial.js"></script>
 <script src="js/ui/movil.js"></script>
+<script src="js/ui/descargar.js"></script>
+<script src="js/ui/novedades.js"></script>
 </body>
 </html>

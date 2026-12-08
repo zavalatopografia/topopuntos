@@ -62,7 +62,13 @@
    *   "123 45 30" o "123-45-30"  → GMS separado por espacios o guiones
    * Acepta coma decimal. Minutos y segundos deben ser menores que 60.
    */
+  // un número de más de mil millones de grados es un error de captura (y saldría en notación 1e+25)
+  var LIMITE_ANGULO = 1e9;
   function leerAngulo(texto) {
+    var r = leerAnguloSinLimite(texto);
+    return Math.abs(r) < LIMITE_ANGULO ? r : NaN;
+  }
+  function leerAnguloSinLimite(texto) {
     if (typeof texto === 'number') return Number.isFinite(texto) ? texto : NaN;
     var t = String(texto == null ? '' : texto).trim().replace(/,/g, '.');
     if (!t) return NaN;
@@ -97,7 +103,7 @@
   function leerAnguloMedido(texto) {
     if (unidad === 'gon') {
       var t = typeof texto === 'number' ? String(texto) : String(texto == null ? '' : texto).trim().replace(/,/g, '.');
-      if (/^[-−+]?(\d+(\.\d+)?|\.\d+)$/.test(t)) return parseFloat(t.replace('−', '-')) * 0.9;
+      if (/^[-−+]?(\d+(\.\d+)?|\.\d+)$/.test(t)) { var g = parseFloat(t.replace('−', '-')) * 0.9; return Math.abs(g) < LIMITE_ANGULO ? g : NaN; }
     }
     return leerAngulo(texto);
   }

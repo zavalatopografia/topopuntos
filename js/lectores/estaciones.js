@@ -2,6 +2,9 @@
  * Lectores de archivos de estación (formatos de texto con coordenadas), además de CSV/TXT, Leica GSI y Sokkia SDR
  * que lee index.html:
  *   Carlson RW5 (SurvCE / SurvPC): registros SP (punto guardado) y OC (estación) con PN/OP, N, E, EL y --nota.
+ *     Con GNSS (SurvCE, FieldMaster de STEC/South…) cada punto trae GPS (latitud y longitud) y después GS con las
+ *     coordenadas de cuadrícula que calculó la colectora; en el .rw5 el GS va como comentario (--GS,PN…) y en el .raw
+ *     de FieldMaster sin los guiones. Se toma el GS (lo mismo que ve la persona en la colectora).
  *     La unidad viene en el registro MO: UN0 = pies, UN1 = metros, UN2 = pies de EE. UU.
  *   Nikon RAW: registros UP, MP, CC y RE = tipo, punto, (id), Norte, Este, Elevación, código.
  *   Trimble JobXML (.jxl): las coordenadas finales de <Reductions> (o de los <PointRecord> si no hay),
@@ -34,16 +37,18 @@
   }
 
   /* ---------- Carlson RW5 ---------- */
-  function esRw5(lineas) { return lineas.some(function (l) { return /^(SP|OC),(PN|OP)/i.test(l.trim()); }); }
+  function esRw5(lineas) { return lineas.some(function (l) { return /^(SP|OC),(PN|OP)|^(--)?GS,PN/i.test(l.trim()); }); }
   function rw5(lineas) {
     var porNombre = {}, orden = [], unidad = null, otros = 0;
     lineas.forEach(function (linea) {
-      var f = linea.trim().split(','), tipo = f[0].toUpperCase();
+      var t0 = linea.trim();
+      if (/^--GS,PN/i.test(t0)) t0 = t0.slice(2);   // coordenadas de cuadrícula de un punto GNSS (comentario en el RW5)
+      var f = t0.split(','), tipo = f[0].toUpperCase();
       if (tipo === 'MO') {
         f.forEach(function (c) { var m = /^UN\s*(\d)/i.exec(c.trim()); if (m) unidad = { '0': 'ft', '1': 'm', '2': 'usft' }[m[1]] || unidad; });
         return;
       }
-      if (tipo !== 'SP' && tipo !== 'OC') { if (tipo) otros++; return; }
+      if (tipo !== 'SP' && tipo !== 'OC' && tipo !== 'GS') { if (tipo && tipo.indexOf('--') !== 0) otros++; return; }
       var nombre = '', n = '', e = '', z = '', nota = '';
       f.slice(1).forEach(function (c) {
         var t = c.trim();

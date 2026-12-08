@@ -248,7 +248,7 @@
         caja.innerHTML = U.resultado({
           titulo: 'Revisión del replanteo · ' + filas.length + (filas.length === 1 ? ' punto' : ' puntos'),
           boton: '<span class="actions"><button type="button" id="rpCopiar">Copiar tabla</button></span>',
-          nota: fuera.length ? fuera.length + (fuera.length === 1 ? ' punto pasa' : ' puntos pasan') + ' la tolerancia de ' + f3(tol) + ' m: ' + fuera.map(function (r) { return r.p.p; }).join(', ') + '.' : '',
+          nota: fuera.length ? fuera.length + (fuera.length === 1 ? ' punto pasa' : ' puntos pasan') + ' la tolerancia de ' + f3(tol) + ' m: ' + esc(fuera.map(function (r) { return r.p.p; }).join(', ')) + '.' : '',
           notaError: fuera.length > 0,
           principales: U.celda('Mayor diferencia', f3(mayor.distancia) + ' m<small>punto ' + esc(mayor.p.p) + '</small>', 'big') +
             U.celda('Puntos revisados', String(filas.length), 'big') +
@@ -269,7 +269,7 @@
       $('#rpLista').addEventListener('input', function () { vivo.i = 0; vivo.medida = null; });   // antes de recalcular
       CAMPOS.forEach(function (id) { var el = $('#' + id); el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', calcular); });
       $('#rpGuardar').addEventListener('change', guardar);
-      document.addEventListener('bajada:puntos', function () { if (!$('#panel-replanteo').hidden) calcular(); });
+      U.alCambiarLibreta('replanteo', calcular);
 
       U.ejemplos = U.ejemplos || {};
       U.ejemplos.replanteo = function () {

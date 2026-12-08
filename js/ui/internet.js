@@ -49,7 +49,8 @@
   // las opciones que aparecen después (por ejemplo el panel GNSS) también se marcan
   new MutationObserver(function (lista) {
     var hay = lista.some(function (m) {
-      return Array.prototype.some.call(m.addedNodes, function (n) { return n.nodeType === 1 && (n.matches('[data-internet]') || n.querySelector('[data-internet]')); });
+      // las filas de tablas y las opciones de listas nunca llevan opciones con internet (y con libretas grandes son miles)
+      return Array.prototype.some.call(m.addedNodes, function (n) { return n.nodeType === 1 && n.tagName !== 'TR' && n.tagName !== 'OPTION' && (n.matches('[data-internet]') || n.querySelector('[data-internet]')); });
     });
     if (hay) revisar();
   }).observe(document.documentElement, { childList: true, subtree: true });

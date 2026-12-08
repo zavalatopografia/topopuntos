@@ -15,11 +15,17 @@
   if (!sel) return;
   var ayudaOriginal = ayuda ? ayuda.innerHTML : '';
 
+  // el libro de Excel va junto a la opción de Excel con CSV
+  var optExcel = sel.querySelector('option[value="excel"]');
+  if (optExcel) {
+    optExcel.textContent = 'Excel · CSV con encabezados';
+    optExcel.insertAdjacentHTML('beforebegin', '<option value="xlsx">Excel · libro .xlsx (se abre bien en cualquier país)</option>');
+  }
   sel.insertAdjacentHTML('beforeend',
     '<option value="kml">Google Earth · KML (latitud y longitud)</option>' +
     '<option value="landxml">LandXML 1.2 (Civil 3D, Carlson, TBC, 12d)</option>');
   // index.html restaura el formato guardado antes de que existan estas opciones: se vuelve a poner
-  try { var guardado = localStorage.getItem('bajada-fmt'); if (guardado === 'kml' || guardado === 'landxml') sel.value = guardado; } catch (e) { /* nada */ }
+  try { var guardado = localStorage.getItem('bajada-fmt'); if (guardado === 'kml' || guardado === 'landxml' || guardado === 'xlsx') sel.value = guardado; } catch (e) { /* nada */ }
 
   var zona = document.createElement('label');
   zona.className = 'inline';
@@ -60,6 +66,11 @@
   function quiere(clave) { var c = incluir.querySelector('[data-lx="' + clave + '"]'); return c && c.checked && !c.disabled ? tomar(clave) : null; }
 
   var AYUDA = {
+    dxf: 'Ábrelo con <b>AutoCAD</b>, Civil 3D, CivilCAD, BricsCAD o QGIS: cada punto con su número, descripción y elevación en capas aparte, y las líneas por código y del dibujo. ' +
+      'Va dentro de un .zip para que pase por WhatsApp y correo; descomprímelo antes de abrirlo.',
+    xlsx: 'Un libro de <b>Excel</b> con los números guardados como números: se abre bien aunque tu Windows use coma para los decimales ' +
+      '(España, Argentina, Colombia, Chile…), donde un CSV sale todo en una columna. También lo abren LibreOffice, Google Sheets y Numbers.',
+    excel: 'Archivo de texto (CSV) con encabezados. Si al abrirlo en Excel sale todo en una sola columna, tu Windows usa coma para los decimales: usa mejor "Excel · libro .xlsx".',
     kml: 'Ábrelo con <b>Google Earth</b> (en la PC o en el teléfono) o súbelo a <b>Google My Maps</b>. Los puntos se pasan de UTM a latitud y longitud con la zona que escribas ' +
       '(por ejemplo 15N; si no la sabes, búscala por país en Cálculos → UTM). Si están activas las "Líneas por código" del croquis, también salen las líneas.',
     landxml: 'En Civil 3D: <b>Insertar → LandXML</b> y elige el archivo; los puntos entran como puntos COGO con número y descripción, y también la superficie, el eje con su rasante y el predio que marques aquí ' +
@@ -79,9 +90,22 @@
   function dos(n) { return (n < 10 ? '0' : '') + n; }
 
   window.FormatosExtra = {
+    xlsx: function (d) {
+      // mismos números que el CSV (decimales y unidad de Exportar); en el libro van como números
+      var dec = d.dec || ($('#outDec') || {}).value || '3', num = function (p, k) { var s = d.formato(p[k], p, k); return s === '' ? null : Number(s); };
+      var masDec = 0;
+      if (dec === 'todos') d.pts.forEach(function (p) { ['n', 'e', 'z'].forEach(function (k) { var m = /\.(\d+)/.exec(d.formato(p[k], p, k)); if (m && m[1].length > masDec) masDec = m[1].length; }); });
+      var un = { m: '', ft: ' (pies)', usft: ' (pies EE.UU.)', cm: ' (cm)', mm: ' (mm)' }[d.unidad] || '';
+      var bytes = window.XLSX.libro({ hoja: 'Puntos', decimales: dec === 'todos' ? Math.max(3, masDec) : +dec,
+        encabezados: ['Punto', 'Norte' + un, 'Este' + un, 'Elevación' + un, 'Descripción'],
+        filas: d.pts.map(function (p) { return [String(p.p), num(p, 'n'), num(p, 'e'), num(p, 'z'), p.d || '']; }) });
+      return { name: d.base + '.xlsx', data: new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+        mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
+    },
     kml: function (d) {
-      var z = UTM.leerZona(campo.value);
+      var z = UTM.leerZona(d.zona != null ? d.zona : campo.value);
       if (!z || !z.hemisferio) {
+        if (d.zona != null) throw new Error(z && z.banda ? 'La zona va con N o S (hemisferio), por ejemplo ' + z.zona + 'N.' : 'Falta la zona UTM, por ejemplo 15N o 19S.');
         aviso(z && z.banda ? 'Escribe la zona con N o S (hemisferio), por ejemplo ' + z.zona + 'N, no con la letra de banda ' + z.banda + '.'
           : 'Escribe la zona UTM de los puntos, por ejemplo 15N o 19S.');
         campo.focus();
@@ -92,19 +116,20 @@
         // KML va siempre en latitud, longitud y metros
         var txt = F.kml(d.pts, { zona: z.zona, hemisferio: z.hemisferio, nombre: d.base, lineas: lineas, formato: d.formatoMetros || d.formato });
         return { name: d.base + '.kml', data: txt, mime: 'application/vnd.google-earth.kml+xml' };
-      } catch (e) { aviso(e.message); return null; }
+      } catch (e) { if (d.soloPuntos) throw e; aviso(e.message); return null; }
     },
     landxml: function (d) {
       var t = new Date();
       try {
-        var sup = quiere('superficie'), eje = quiere('eje'), predio = quiere('predio');
+        // al convertir (d.soloPuntos) va solo lo del archivo, no lo calculado en Cálculos
+        var sup = d.soloPuntos ? null : quiere('superficie'), eje = d.soloPuntos ? null : quiere('eje'), predio = d.soloPuntos ? null : quiere('predio');
         var txt = F.landxml(d.pts, { nombre: d.base, formato: d.formato, unidad: d.unidad,
           metrosPorUnidad: { m: 1, ft: 0.3048, usft: 1200 / 3937 }[d.unidad] || 1,
           superficies: sup ? [{ nombre: sup.nombre || 'Superficie', pts: sup.pts, tri: sup.tri }] : [],
           ejes: eje ? [eje] : [], predios: predio ? [predio] : [],
           fecha: t.getFullYear() + '-' + dos(t.getMonth() + 1) + '-' + dos(t.getDate()), hora: dos(t.getHours()) + ':' + dos(t.getMinutes()) + ':' + dos(t.getSeconds()) });
         return { name: d.base + '.xml', data: txt, mime: 'application/xml' };
-      } catch (e) { aviso(e.message); return null; }
+      } catch (e) { if (d.soloPuntos) throw e; aviso(e.message); return null; }
     }
   };
 })();

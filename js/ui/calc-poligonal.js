@@ -416,7 +416,7 @@
         var malosA = m.residuosAngulos.filter(function (x) { return Math.abs(x.v) > 3 * sa; }).map(function (x) { return x.estacion; });
         var malosD = m.residuosDistancias.filter(function (x, i) { return Math.abs(x.v) > 3 * (sdmm / 1000 + ppm * 1e-6 * datos.estaciones[i].distancia); })
           .map(function (x) { return x.de + '–' + x.a; });
-        if (malosA.length || malosD.length) avisos.push({ t: 'Residuos mayores a 3 veces la precisión del aparato en ' + malosA.concat(malosD).join(', ') + ': revisa esas medidas.', error: true });
+        if (malosA.length || malosD.length) avisos.push({ t: 'Residuos mayores a 3 veces la precisión del aparato en ' + esc(malosA.concat(malosD).join(', ')) + ': revisa esas medidas.', error: true });
         if (m.s0 != null && m.s0 > 2.5) avisos.push({ t: 'Las medidas salieron unas ' + m.s0.toFixed(1) + ' veces peor de lo que da el aparato según la precisión escrita (error medio de peso unitario). Revisa las medidas o la precisión.', error: true });
         var n = m.vertices.length, nl = m.lados.length;
         var porEst = {}; m.residuosAngulos.forEach(function (x) { porEst[x.estacion] = x.v; });

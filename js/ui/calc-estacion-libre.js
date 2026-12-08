@@ -146,7 +146,7 @@
         });
 
         var avisos = [];
-        if (altos.length) avisos.push({ t: 'Residuos mayores a 3 veces la precisión del aparato en: ' + altos.join(', ') + '. Revisa la lectura o el punto (o quítale la marca de "Usar").', error: true });
+        if (altos.length) avisos.push({ t: 'Residuos mayores a 3 veces la precisión del aparato en: ' + esc(altos.join(', ')) + '. Revisa la lectura o el punto (o quítale la marca de "Usar").', error: true });
         if (r.cercaCirculoPeligroso) avisos.push({ t: 'La estación está cerca del círculo que pasa por los puntos visados (círculo peligroso): con solo ángulos el resultado es poco firme. Visa otro punto fuera de ese círculo o mide distancias.', error: true });
         if (r.redundancia === 0) avisos.push({ t: 'Sin medidas de sobra: el resultado sale exacto pero no se puede revisar. Visa un punto más o mide distancias.' });
         var faltaZ = r.z == null;
@@ -196,7 +196,7 @@
       $('#elMas').addEventListener('click', function () { var f = leerFilas(); f.push(FILA_VACIA); ponerFilas(f); calcular(); });
       ['elNombre', 'elHi', 'elHr', 'elSa', 'elSd', 'elPpm'].forEach(function (id) { $('#' + id).addEventListener('input', calcular); });
       ['elDist', 'elEscala'].forEach(function (id) { $('#' + id).addEventListener('change', calcular); });
-      document.addEventListener('bajada:puntos', function () { ponerFilas(leerFilas()); calcular(); }); // las listas siguen a la libreta
+      U.alCambiarLibreta('estacion', function () { ponerFilas(leerFilas()); calcular(); }); // las listas siguen a la libreta
 
       U.ejemplos = U.ejemplos || {};
       U.ejemplos.estacion = function () { cargar(EJEMPLO); calcular(); };

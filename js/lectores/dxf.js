@@ -1,7 +1,8 @@
 /*
  * Lector de DXF (AutoCAD, formato de texto): saca puntos de un dibujo para la libreta.
- *   - POINT: cada punto. Su número y descripción salen de los textos (TEXT/MTEXT) más cercanos que estén en capas
- *     como NUMEROS / PUNTO / ID y DESCRIPCION / CODIGO (así es el DXF que exporta esta app y muchos dibujos de campo).
+ *   - POINT: cada punto. Su número y descripción salen de los textos (TEXT/MTEXT) que estén en capas como
+ *     NUMEROS / PUNTO / ID y DESCRIPCION / CODIGO (así es el DXF que exporta esta app, CivilCAD con CVL_PUNTO_NUM y
+ *     CVL_PUNTO_DESC, y muchos dibujos de campo); ver asignarTextos. Las capas de elevación (ELEV, COTA) no cuentan.
  *     Sin texto, se numeran en orden y la descripción es la capa.
  *   - INSERT (bloques): el punto de inserción; número, descripción y elevación salen de sus atributos (ATTRIB).
  *   - Si el dibujo no tiene puntos ni bloques: los vértices de polilíneas y líneas, sin repetir.
@@ -27,20 +28,81 @@
   var CAPA_NUM = /(^|[^A-Z])(NUM|NUMERO|NUMEROS|NUMS|PUNTO|PUNTOS|PNT|PT|PTO|POINT|NOMBRE|ID|NO)([^A-Z]|$)/i;
   var CAPA_DESC = /(DESC|DESCRIPCION|DESCRIPCIÓN|COD|CODIGO|CÓDIGO|CLAVE|NOTA)/i;
   var ETIQ_ELEV = /(ELEV|COTA|ALTURA|^Z$)/i;
+  var CAPA_ELEV = /(ELEV|COTA|ALTURA)/i;
+
+  /*
+   * Le pone a cada punto su texto (número o descripción). Los programas (CivilCAD, Civil 3D, la propia app) escriben
+   * cada etiqueta a la misma distancia y en la misma dirección de su punto; si los puntos están muy juntos, el texto
+   * más cercano puede ser el del vecino. Por eso:
+   *   1. se busca ese desplazamiento común (el que repiten más etiquetas) y cada texto va al punto que queda justo ahí;
+   *   2. lo que sobre, por cercanía (a menos de 3 alturas de texto), empezando por las parejas más cercanas,
+   *      sin dar dos textos a un punto ni un texto a dos puntos.
+   */
+  function asignarTextos(textos, puntos, campo) {
+    if (!textos.length || !puntos.length) return;
+    // rejilla para buscar puntos cerca de un lugar sin recorrerlos todos
+    var hMax = 0; textos.forEach(function (t) { if (t.h > hMax) hMax = t.h; });
+    var celda = Math.max(3 * hMax, 1e-6), rejilla = {};
+    function llave(i, j) { return i + ',' + j; }
+    puntos.forEach(function (p, k) {
+      var c = llave(Math.floor(p.e / celda), Math.floor(p.n / celda));
+      (rejilla[c] || (rejilla[c] = [])).push(k);
+    });
+    function cerca(e, n, r) {   // índices de puntos a menos de r de (e, n)
+      var sal = [], i0 = Math.floor((e - r) / celda), i1 = Math.floor((e + r) / celda), j0 = Math.floor((n - r) / celda), j1 = Math.floor((n + r) / celda);
+      for (var i = i0; i <= i1; i++) for (var j = j0; j <= j1; j++) {
+        var l = rejilla[llave(i, j)]; if (!l) continue;
+        l.forEach(function (k) { if (Math.hypot(puntos[k].e - e, puntos[k].n - n) <= r + 1e-9) sal.push(k); });
+      }
+      return sal;
+    }
+    var libreT = textos.map(function () { return true; }), libreP = puntos.map(function () { return true; });
+    function dar(it, k) { puntos[k][campo] = textos[it].texto; libreT[it] = false; libreP[k] = false; }
+
+    // 1. desplazamiento común: se prueba el de cada texto con su punto más cercano (hasta 200 textos)
+    var paso = Math.max(1, Math.floor(textos.length / 200)), mejor = null, votosMejor = 0;
+    for (var a = 0; a < textos.length; a += paso) {
+      var t = textos[a], cand = cerca(t.e, t.n, 3 * t.h);
+      if (!cand.length) continue;
+      cand.sort(function (x, y) { return Math.hypot(puntos[x].e - t.e, puntos[x].n - t.n) - Math.hypot(puntos[y].e - t.e, puntos[y].n - t.n); });
+      var de = t.e - puntos[cand[0]].e, dn = t.n - puntos[cand[0]].n, tol = Math.max(0.05 * t.h, 1e-4), votos = 0;
+      if (mejor && Math.abs(de - mejor.de) <= tol && Math.abs(dn - mejor.dn) <= tol) continue;
+      textos.forEach(function (u) { if (cerca(u.e - de, u.n - dn, tol).length) votos++; });
+      if (votos > votosMejor) { votosMejor = votos; mejor = { de: de, dn: dn, tol: tol }; }
+    }
+    if (mejor && votosMejor >= 2 && votosMejor * 2 >= textos.length) {
+      textos.forEach(function (u, it) {
+        var c = cerca(u.e - mejor.de, u.n - mejor.dn, mejor.tol).filter(function (k) { return libreP[k]; });
+        if (c.length === 1) dar(it, c[0]);
+      });
+    }
+
+    // 2. lo demás, por cercanía, de la pareja más cercana a la más lejana
+    var parejas = [];
+    textos.forEach(function (u, it) {
+      if (!libreT[it]) return;
+      cerca(u.e, u.n, 3 * u.h).forEach(function (k) { if (libreP[k]) parejas.push({ it: it, k: k, d: Math.hypot(puntos[k].e - u.e, puntos[k].n - u.n) }); });
+    });
+    parejas.sort(function (x, y) { return x.d - y.d; });
+    parejas.forEach(function (q) { if (libreT[q.it] && libreP[q.k]) dar(q.it, q.k); });
+  }
 
   function esDwg(t) { return /^AC10\d\d/.test(t); }
   function esDxfBinario(t) { return /^AutoCAD Binary DXF/.test(t); }
   function esDxf(lineas) {
-    // empieza con  0 / SECTION  (con espacios opcionales)
+    // empieza con  0 / SECTION  (con espacios opcionales); antes puede haber comentarios 999 (CloudCompare, dxflib)
     for (var i = 0; i < lineas.length - 1; i++) {
       if (!lineas[i].trim()) continue;
+      if (lineas[i].trim() === '999') { i++; continue; }
       return lineas[i].trim() === '0' && lineas[i + 1].trim().toUpperCase() === 'SECTION';
     }
     return false;
   }
   function num(v) { var t = String(v).trim(); return /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(t) ? parseFloat(t) : NaN; }
   function limpiarTexto(t) {
-    return String(t).replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;\\]*;/g, '').replace(/\\[~]/g, ' ').replace(/[{}]/g, '').replace(/%%[cdpCDP]/g, '').trim();
+    // \U+XXXX (acentos y ñ en DXF R12) y %%d/%%c/%%p (°, Ø, ±), como los escribe AutoCAD
+    return String(t).replace(/\\U\+([0-9A-Fa-f]{4})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); })
+      .replace(/%%[dD]/g, '°').replace(/%%[cC]/g, 'Ø').replace(/%%[pP]/g, '±').replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;\\]*;/g, '').replace(/\\[~]/g, ' ').replace(/[{}]/g, '').replace(/%%[cdpCDP]/g, '').trim();
   }
 
   /** Pares (código, valor) de las entidades del espacio modelo, agrupadas por entidad. */
@@ -195,19 +257,12 @@
       nota.push('El dibujo no tiene puntos ni bloques: se tomaron los ' + pts.length + ' vértices de sus líneas y polilíneas');
     }
 
-    // textos de número y descripción junto a cada POINT (el más cercano, a menos de 3 alturas de texto)
-    function cercano(lista, p) {
-      var mejor = null, dmin = Infinity;
-      lista.forEach(function (t) { var d = Math.hypot(t.e - p.e, t.n - p.n); if (d <= 3 * t.h + 1e-9 && d < dmin) { dmin = d; mejor = t; } });
-      return mejor;
-    }
-    var tNum = textos.filter(function (t) { return CAPA_NUM.test(t.capa); });
-    var tDesc = textos.filter(function (t) { return CAPA_DESC.test(t.capa) && !CAPA_NUM.test(t.capa); });
-    pts.forEach(function (p) {
-      if (p.origen !== 'POINT') return;
-      var tn = cercano(tNum, p); if (tn) p.nombre = tn.texto;
-      var td = cercano(tDesc, p); if (td) p.desc = td.texto;
-    });
+    // textos de número y descripción junto a cada POINT (capas como CVL_PUNTO_NUM / CVL_PUNTO_DESC de CivilCAD)
+    var sueltos = pts.filter(function (p) { return p.origen === 'POINT'; });
+    var tDesc = textos.filter(function (t) { return CAPA_DESC.test(t.capa) && !CAPA_ELEV.test(t.capa); });
+    var tNum = textos.filter(function (t) { return CAPA_NUM.test(t.capa) && !CAPA_DESC.test(t.capa) && !CAPA_ELEV.test(t.capa); });
+    asignarTextos(tNum, sueltos, 'nombre');
+    asignarTextos(tDesc, sueltos, 'desc');
 
     // números para los que no tienen
     var usados = {}, k = 1;

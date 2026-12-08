@@ -62,7 +62,7 @@
       '<kml xmlns="http://www.opengis.net/kml/2.2">\n' +
       '  <Document>\n' +
       '    <name>' + xml(op.nombre || 'Puntos') + '</name>\n' +
-      '    <description>' + xml('Exportado con Bajada de Puntos desde UTM zona ' + op.zona + op.hemisferio + '.') + '</description>\n' +
+      '    <description>' + xml('Exportado con TopoPuntos desde UTM zona ' + op.zona + op.hemisferio + '.') + '</description>\n' +
       '    <Style id="punto"><IconStyle><color>ff00b4ff</color><scale>0.8</scale></IconStyle><LabelStyle><scale>0.8</scale></LabelStyle></Style>\n' +
       '    <Style id="linea"><LineStyle><color>ff00b4ff</color><width>2</width></LineStyle></Style>\n' +
       '    <Folder>\n      <name>Puntos</name>\n' + marcas.join('\n') + '\n    </Folder>\n' +
@@ -181,7 +181,7 @@
       '<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2"' +
         (op.fecha ? ' date="' + xml(op.fecha) + '"' : '') + (op.hora ? ' time="' + xml(op.hora) + '"' : '') + '>\n' +
       '  <Units>' + (UNIDADES_XML[op.unidad] || UNIDADES_XML.m) + '</Units>\n' +
-      '  <Application name="Bajada de Puntos" manufacturer="Bajada de Puntos"/>\n' +
+      '  <Application name="TopoPuntos" manufacturer="Zavala Topografía"/>\n' +
       partes.join('\n') + '\n</LandXML>\n';
   }
 

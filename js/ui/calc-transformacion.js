@@ -113,7 +113,7 @@
         caja.innerHTML = U.resultado({
           titulo: 'Resultado · Helmert 2D con ' + r.usados + ' puntos' + ($('#trEscala').value === 'si' ? '' : ' (sin escala)'),
           boton: '<span class="actions"><button type="button" id="trCopiar">Copiar</button><button type="button" id="trAplicar">Transformar toda la libreta</button></span>',
-          nota: altos.length ? 'Residuo mayor a ' + LIMITE.toFixed(2) + ' m en: ' + altos.join(', ') + '. Revisa ese punto (o desmárcalo en "Usar") antes de transformar.' :
+          nota: altos.length ? 'Residuo mayor a ' + LIMITE.toFixed(2) + ' m en: ' + esc(altos.join(', ')) + '. Revisa ese punto (o desmárcalo en "Usar") antes de transformar.' :
             (r.usados === 2 ? 'Con 2 puntos el ajuste es exacto y no se pueden detectar errores. Con 3 o más puntos, los residuos te dicen si alguno está mal.' : ''),
           notaError: altos.length > 0,
           principales:

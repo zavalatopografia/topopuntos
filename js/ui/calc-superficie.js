@@ -177,9 +177,9 @@
         } catch (e) { $('#supLeido').innerHTML = ''; caja.innerHTML = U.nota(esc(e.message), true); return; }
         U.compartir('superficie', sup);   // la usan Perfil y secciones
         var avisos = [];
-        if (sup.duplicados.length) avisos.push('Puntos en el mismo lugar que otro (no se usaron): ' + sup.duplicados.slice(0, 8).join(', ') + (sup.duplicados.length > 8 ? '…' : '') + '.');
+        if (sup.duplicados.length) avisos.push('Puntos en el mismo lugar que otro (no se usaron): ' + esc(sup.duplicados.slice(0, 8).join(', ')) + (sup.duplicados.length > 8 ? '…' : '') + '.');
         var q = sup.quiebres;
-        if (q.cruces.length) avisos.push('Líneas de quiebre que cruzan otra sin un punto en común (no se usaron esos tramos): ' + q.cruces.slice(0, 6).join(', ') + (q.cruces.length > 6 ? '…' : '') + '. Pon un punto donde se cruzan.');
+        if (q.cruces.length) avisos.push('Líneas de quiebre que cruzan otra sin un punto en común (no se usaron esos tramos): ' + esc(q.cruces.slice(0, 6).join(', ')) + (q.cruces.length > 6 ? '…' : '') + '. Pon un punto donde se cruzan.');
         if (conCodigos && !delArchivo && !quiebres.length) avisos.push($('#supCodigos').innerHTML ? 'No hay ningún código marcado como línea de quiebre.' : 'No hay líneas por código en la libreta: revisa los códigos en "Líneas por código", junto al croquis.');
         if (delArchivo) $('#supLeido').innerHTML = U.leido('Superficie «' + esc(sup.nombre) + '» del archivo, con sus mismos triángulos: ' + sup.pts.length + ' puntos, ' + sup.tri.length + ' triángulos' +
           (sup.invisibles ? ' · ' + sup.invisibles + ' caras ocultas en el archivo (no entran)' : '') + (sup.omitidas ? ' · ' + sup.omitidas + ' caras que no se pudieron usar' : ''));
@@ -203,7 +203,7 @@
             volTxt = 'entre «' + (sup.nombre || 'terreno') + '» y «' + sup2a.nombre + '», cuadrícula de ' + paso + ' m';
             if (!vol.celdas) avisos.push('Las dos superficies no se enciman: no hay dónde medir volumen.');
           } else if (!$('#supLista2').value.trim()) avisos.push('Para el volumen escribe los puntos de la superficie de proyecto (y en "Puntos", arriba, los del terreno).');
-          else if (L2.faltantes.length) avisos.push('No están en la libreta: ' + L2.faltantes.slice(0, 10).join(', ') + '.');
+          else if (L2.faltantes.length) avisos.push('No están en la libreta: ' + esc(L2.faltantes.slice(0, 10).join(', ')) + '.');
           else if (!delArchivo && !$('#supLista').value.trim()) avisos.push('Para comparar dos superficies escribe arriba, en "Puntos", cuáles son del terreno; si quedan todos, el proyecto también entra en el terreno.');
           else {
             try {
@@ -211,7 +211,7 @@
               vol = S.volumenEntreSuperficies(sup, sup2, paso);
               volTxt = 'entre terreno y proyecto, cuadrícula de ' + paso + ' m';
               if (!vol.celdas) avisos.push('Las dos superficies no se enciman: no hay dónde medir volumen.');
-            } catch (e) { avisos.push(e.message); }
+            } catch (e) { avisos.push(esc(e.message)); }
           }
         }
         ultimo = { sup: sup, curvas: curvas, vol: vol, volTxt: volTxt, ar: ar, zmin: zmin, zmax: zmax, modo: modo };
@@ -269,7 +269,7 @@
         if (!ev.target.checked) fuera.push(c);
         programar();
       });
-      document.addEventListener('bajada:puntos', function () { if (!$('#panel-superficie').hidden) programar(); });
+      U.alCambiarLibreta('superficie', programar);
       // al abrir la pestaña se recalcula con la libreta de ese momento
       var tab = document.getElementById('tab-superficie');
       if (tab) tab.addEventListener('click', function () { setTimeout(calcular, 0); });

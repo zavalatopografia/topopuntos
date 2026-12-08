@@ -262,7 +262,7 @@
       ['nvTipo', 'nvReparto'].forEach(function (id) { $('#' + id).addEventListener('change', calcular); });
       $('#nvSalidaSel').addEventListener('change', function () { elegirBanco('nvSalidaSel', 'nvSalida', 0); calcular(); });
       $('#nvLlegadaSel').addEventListener('change', function () { elegirBanco('nvLlegadaSel', 'nvLlegada', -1); calcular(); });
-      document.addEventListener('bajada:puntos', function () { llenarBancos(); });
+      U.alCambiarLibreta('nivelacion', llenarBancos);
 
       U.ejemplos = U.ejemplos || {};
       U.ejemplos.nivelacion = function () { cargar(EJEMPLO); calcular(); };

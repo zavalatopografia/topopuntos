@@ -102,9 +102,9 @@
       R(M, M, W - 2 * M, H - 2 * M, { capa: 'MARCO', grosor: 0.5, color: TINTA });
       L(colX, M, colX, H - M, { capa: 'MARCO', grosor: 0.35, color: TINTA });
       // pie, fuera del marco: el ▲ chico y el nombre de la app
-      var px = W - M - anchoMm('Elaborado con Bajada de Puntos', 'Helvetica', 1.4), py = H - M + 4.2;
+      var px = W - M - anchoMm('Elaborado con TopoPuntos · Zavala Topografía', 'Helvetica', 1.4), py = H - M + 4.2;
       el.push({ t: 'poli', pts: [[px - 3.2, py], [px - 1.8, py - 2.2], [px - 0.4, py]], cerrada: true, relleno: NARANJA, sinTrazo: true, capa: 'MARCO', color: NARANJA });
-      T(W - M, py, 'Elaborado con Bajada de Puntos', { tam: 1.4, alinear: 'der', color: GRIS, capa: 'MARCO' });
+      T(W - M, py, 'Elaborado con TopoPuntos · Zavala Topografía', { tam: 1.4, alinear: 'der', color: GRIS, capa: 'MARCO' });
     }
 
     /* ---------- lámina 1: el dibujo ---------- */
@@ -348,11 +348,13 @@
         if (e.t === 'linea') g.push('0', 'LINE', '8', capa, '62', String(col), '10', num(E(e.x1)), '20', num(N(e.y1)), '30', '0', '11', num(E(e.x2)), '21', num(N(e.y2)), '31', '0');
         else if (e.t === 'poli') {
           if (e.sinTrazo && e.capa !== 'MARCO') return;   // fondos de color: solo en el PDF
-          g.push('0', 'LWPOLYLINE', '8', capa, '62', String(col), '90', String(e.pts.length), '70', e.cerrada ? '1' : '0');
+          // POLYLINE/VERTEX/SEQEND, como todo el archivo (DXF R12): LWPOLYLINE no existe en R12 y hay programas que no lo abren
+          g.push('0', 'POLYLINE', '8', capa, '62', String(col), '66', '1', '10', '0', '20', '0', '30', '0', '70', e.cerrada ? '1' : '0');
           e.pts.forEach(function (q, i) {
             var exacto = k === 0 && e.en && e.en[i];
-            g.push('10', num(exacto ? e.en[i][0] : E(q[0])), '20', num(exacto ? e.en[i][1] : N(q[1])));
+            g.push('0', 'VERTEX', '8', capa, '10', num(exacto ? e.en[i][0] : E(q[0])), '20', num(exacto ? e.en[i][1] : N(q[1])), '30', '0');
           });
+          g.push('0', 'SEQEND', '8', capa);
         } else if (e.t === 'circulo') {
           var ce = k === 0 && e.en ? e.en[0] : E(e.x), cn = k === 0 && e.en ? e.en[1] : N(e.y);
           g.push('0', 'CIRCLE', '8', capa, '62', String(col), '10', num(ce), '20', num(cn), '30', '0', '40', num(e.r / t.k));

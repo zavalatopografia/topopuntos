@@ -177,7 +177,7 @@
 
       CAMPOS.forEach(function (id) { var e = $('#' + id); e.addEventListener(e.tagName === 'SELECT' ? 'change' : 'input', calcular); });
       $('#dvTodos').addEventListener('click', function () { $('#dvLista').value = U.puntos().map(function (p) { return p.p; }).join(', '); calcular(); });
-      document.addEventListener('bajada:puntos', function () { if ($('#dvOrigen').value === 'libreta' && !$('#panel-division').hidden) calcular(); });
+      U.alCambiarLibreta('division', function () { if ($('#dvOrigen').value === 'libreta') calcular(); });
       document.addEventListener('calc:poligonal', function () { if ($('#dvOrigen').value === 'poligonal') calcular(); });
 
       U.ejemplos = U.ejemplos || {};

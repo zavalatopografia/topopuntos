@@ -43,7 +43,7 @@
   // tarea: el paso pide hacer algo: {senalar: fn → elemento a señalar, hecho: fn → true cuando ya se hizo,
   //        listo: texto al lograrlo, mostrar: fn que lo hace por el usuario ("Muéstrame")}
   var PASOS = [
-    { objetivo: null, titulo: 'Bienvenido a Bajada de Puntos',
+    { objetivo: null, titulo: 'Bienvenido a TopoPuntos',
       texto: 'Este recorrido usa un ejemplo: el deslinde de un terreno con 8 puntos, como si lo hubieras bajado de la estación.<br><br>' +
         'Lo resaltado se puede usar; cuando un paso te pida hacer algo, hazlo ahí mismo. Al final el ejemplo se queda para que explores; ' +
         'cuando quieras quitarlo, toca <b>Terminar</b> (arriba) y la app regresa a como estaba.<br><br>Usa <b>Siguiente</b> o las flechas del teclado.',
@@ -138,6 +138,8 @@
       texto: 'Para pasar un levantamiento de coordenadas arbitrarias (1000, 1000) a UTM, o de un sistema a otro: eliges puntos de la libreta y escribes sus coordenadas conocidas. La app calcula escala, giro y traslación, te muestra el residuo de cada punto y transforma toda la libreta. También calcula el <b>factor de escala combinado</b> para pasar distancias de terreno a cuadrícula.' },
     { objetivo: '.panel.export', titulo: 'Exportar',
       texto: 'Para llevarte los puntos: a Civil 3D (eliges el orden de columnas), a Excel, a AutoCAD en DXF, o mandarlos a la nube o por WhatsApp. En <b>LandXML</b> van también la superficie, el eje con su rasante y el predio que calculaste. En <b>Decimales</b> eliges cuántos; con "Todos" salen tal como venían en el archivo.' },
+    { objetivo: '#convertirBtn', titulo: 'Convertir archivos',
+      texto: 'Para pasar archivos de un formato a otro sin abrirlos: eliges uno o varios (por ejemplo los GSI de varios días), el formato de salida (Civil 3D, DXF, Excel, KML, LandXML) y la app los guarda convertidos, con todos sus decimales y en su misma unidad. La libreta no se toca.' },
     { objetivo: null, titulo: 'Listo',
       texto: 'Eso es todo. El ejemplo se queda para que explores la app con calma.<br><br>Cuando quieras quitarlo, toca <b>Terminar</b> arriba, junto a "Tutorial con ejemplo": la app regresa a como estaba. Si abres tu propio archivo, el ejemplo se quita solo.',
       movil: 'Eso es todo. El ejemplo se queda para que explores la app con calma.<br><br>Cuando quieras quitarlo, ve a <b>Puntos</b> y toca <b>Terminar</b>, junto a "Tutorial con ejemplo": la app regresa a como estaba. Si abres tu propio archivo, el ejemplo se quita solo.' }

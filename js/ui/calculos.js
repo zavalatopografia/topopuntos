@@ -13,7 +13,9 @@
 
   function leerNumero(v) {
     var t = String(v == null ? '' : v).trim().replace(',', '.');
-    return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN;
+    // más de un billón (1e12) no es una medida: es un error de captura (y saldría en notación 1e+25)
+    var v = /^[+-]?(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN;
+    return Math.abs(v) < 1e12 ? v : NaN;
   }
   function f3(v) { return Number.isFinite(v) ? v.toFixed(3) : '—'; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -115,21 +117,39 @@
       '</div></fieldset>';
   }
 
+  var MUCHOS_PUNTOS = 2000;
+  /**
+   * Para lo que se arma con toda la libreta (listas, planos): fn() corre al cambiar la libreta solo si la pestaña se ve;
+   * si no, cuando se abra. Con libretas grandes, abrir un archivo no espera a pestañas que nadie está viendo.
+   */
+  function alCambiarLibreta(id, fn) {
+    var pendiente = false;
+    document.addEventListener('bajada:puntos', function () {
+      var p = document.getElementById('panel-' + id);
+      if (p && !p.hidden) { pendiente = false; fn(); } else pendiente = true;
+    });
+    document.addEventListener('calc:abierto', function (e) { if (pendiente && e.detail === id) { pendiente = false; fn(); } });
+  }
   /** Conecta un campoPunto. alCambiar() se llama cada vez que cambia el punto. */
   function enlazarPunto(id, alCambiar) {
     var sel = $('#' + id + 'sel');
     var campos = ['n', 'e', 'z'].map(function (c) { return $('#' + id + c); }).filter(Boolean);
     var elegido = null; // se sigue al punto (no a su posición) aunque se borren otros
 
-    function llenar() {
+    // con libretas enormes la lista completa se arma hasta que se abre (así abrir o cambiar la libreta no tarda)
+    var pendiente = false;
+    function opcion(p, i) { return '<option value="' + i + '">' + esc(p.p) + (p.d ? ' · ' + esc(p.d) : '') + '</option>'; }
+    function llenar(completa) {
       var pts = puntos();
       var idx = elegido ? pts.indexOf(elegido) : -1;
       if (idx < 0) elegido = null;
       var html = '<option value="">Escribir coordenadas</option>';
-      pts.forEach(function (p, i) { html += '<option value="' + i + '">' + esc(p.p) + (p.d ? ' · ' + esc(p.d) : '') + '</option>'; });
+      if (pts.length > MUCHOS_PUNTOS && completa !== true) { if (idx >= 0) html += opcion(pts[idx], idx); pendiente = true; }
+      else { pts.forEach(function (p, i) { html += opcion(p, i); }); pendiente = false; }
       sel.innerHTML = html;
       sel.value = idx >= 0 ? String(idx) : '';
     }
+    ['pointerdown', 'focus', 'keydown'].forEach(function (t) { sel.addEventListener(t, function () { if (pendiente) llenar(true); }); });
     // Se muestran TODOS los decimales del punto (no se redondea): los equipos Leica y otros
     // pueden mandar más de 3, y el cálculo debe usar exactamente lo que trae la libreta.
     function exacto(v) {
@@ -401,6 +421,7 @@
     $('#calcInicio').hidden = true; $('#calcBarra').hidden = false;
     $('#calc').classList.add('abierto');
     try { sessionStorage.setItem(LLAVE_ABIERTO, id); } catch (e) { /* nada */ }
+    document.dispatchEvent(new CustomEvent('calc:abierto', { detail: id }));
     if (!sinMover && !window.matchMedia('(min-width:1000px)').matches) $('#calc').scrollIntoView({ block: 'start' });
   }
   /* ---------- usados hace poco (como los comandos recientes de TopoCal o los favoritos de Carlson) ---------- */
@@ -505,6 +526,6 @@
     $: $, leerNumero: leerNumero, f3: f3, esc: esc, celda: celda, nota: nota, resultado: resultado, leido: leido,
     croquis: croquis, compartir: compartir, tomar: tomar,
     puntos: puntos, copiar: copiar, aviso: aviso, siguienteNumero: siguienteNumero, agregarALibreta: agregarALibreta,
-    campoPunto: campoPunto, enlazarPunto: enlazarPunto, registrar: registrar
+    campoPunto: campoPunto, enlazarPunto: enlazarPunto, alCambiarLibreta: alCambiarLibreta, registrar: registrar
   };
 })();

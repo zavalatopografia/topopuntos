@@ -21,7 +21,8 @@
   var MARCA = 'bajada-sesion';   // en sessionStorage: la ventana ya estaba abierta (es una recarga)
   var BASE = 'bajada-base';      // en sessionStorage: {id, firma} de cómo estaba el trabajo al abrirlo o al guardarlo
   var GLOBALES = [INDICE, RESPALDO_TUTORIAL, 'bajada-fmt', 'bajada-dec', 'bajada-uni', 'bajada-lineas', 'bajada-angulos', 'bajada-calc-lista',
-    'bajada-ntrip'];   // el caster NTRIP (con su contraseña, si la recuerdan) no va en los respaldos de trabajos
+    'bajada-ntrip',    // el caster NTRIP (con su contraseña, si la recuerdan) no va en los respaldos de trabajos
+    'bajada-version-vista', 'bajada-version-omitida'];   // la última versión cuyas Novedades se vieron y la que no se quiso bajar
 
   function esDelTrabajo(k) { return !!k && k.indexOf('bajada') === 0 && GLOBALES.indexOf(k) < 0 && k.indexOf(PREFIJO) !== 0; }
   function clavesDelTrabajo(ls) {
@@ -150,9 +151,16 @@
   /** En el navegador: arranca la sesión y avisa al cerrar la ventana con cambios sin guardar. */
   function conectar(w) {
     var telefono = !!w.Estacion, propia = false;
-    var ls = null, ss = null;
-    try { ls = w.localStorage; ss = w.sessionStorage; abrir(ls, ss, telefono); } catch (e) { ls = null; /* sin almacenamiento */ }
+    var ls = null, ss = null, primeraVez = false;
+    try {
+      ls = w.localStorage; ss = w.sessionStorage;
+      // antes de que la app escriba nada: ¿hay algo de TopoPuntos en este navegador? (las Novedades lo usan)
+      primeraVez = true;
+      for (var i = 0; i < ls.length; i++) { var k = ls.key(i); if (k && k.indexOf('bajada') === 0) { primeraVez = false; break; } }
+      abrir(ls, ss, telefono);
+    } catch (e) { ls = null; primeraVez = false; /* sin almacenamiento */ }
     var api = {
+      primeraVez: primeraVez,   // la app nunca se había abierto en este navegador (o se borraron sus datos)
       INDICE: INDICE, PREFIJO: PREFIJO, RESPALDO_TUTORIAL: RESPALDO_TUTORIAL, GLOBALES: GLOBALES,
       esDelTrabajo: esDelTrabajo, contarPuntos: contarPuntos, hayAlgo: hayAlgo, nombreBase: nombreBase,
       clavesDelTrabajo: function () { return clavesDelTrabajo(ls); },

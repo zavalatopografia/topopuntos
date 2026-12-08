@@ -165,7 +165,7 @@
       // eventos
       CAMPOS.forEach(function (id) { $('#' + id).addEventListener(/^(plOrigen|plHoja|plEscala|plFecha)$/.test(id) ? 'change' : 'input', calcular); });
       $('#plMarcas').addEventListener('change', calcular);
-      document.addEventListener('bajada:puntos', calcular);
+      U.alCambiarLibreta('plano', calcular);
       document.addEventListener('calc:poligonal', function () { if ($('#plOrigen').value === 'poligonal') calcular(); });
 
       // lo guardado; la primera vez, los datos que ya se escribieron en el cuadro de construcción
