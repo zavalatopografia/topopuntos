@@ -20,7 +20,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="TopoPuntos: croquis de un deslinde y el lema de la app">
 <meta name="twitter:image" content="https://zavalatopografia.github.io/topopuntos/img/compartir.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"TopoPuntos","url":"https://zavalatopografia.github.io/topopuntos/","image":"https://zavalatopografia.github.io/topopuntos/img/compartir.png","description":"App gratuita de topografía: baja los puntos de la estación total a Excel, AutoCAD, Civil 3D y KML, con croquis, cálculos COGO y cuadro de construcción. Funciona sin internet.","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android, navegador web","softwareVersion":"1.2.0","inLanguage":"es","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"Zavala Topografía","url":"https://zavalatopografia.com.mx"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"TopoPuntos","url":"https://zavalatopografia.github.io/topopuntos/","image":"https://zavalatopografia.github.io/topopuntos/img/compartir.png","description":"App gratuita de topografía: baja los puntos de la estación total a Excel, AutoCAD, Civil 3D y KML, con croquis, cálculos COGO y cuadro de construcción. Funciona sin internet.","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android, navegador web","softwareVersion":"1.2.1","inLanguage":"es","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"Zavala Topografía","url":"https://zavalatopografia.com.mx"}}</script>
 <meta name="theme-color" content="#0E2747">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -53,7 +53,7 @@ img{max-width:100%}
   --sombra:0 1px 2px rgba(74,56,30,.05),0 6px 18px -8px rgba(74,56,30,.12);
   --sombra-alta:0 2px 6px rgba(40,30,15,.08),0 24px 60px -12px rgba(40,30,15,.35);
   --velo:rgba(52,42,28,.26); --velo-filtro:blur(7px) saturate(.85);
-  --curvas:rgba(150,118,80,.42);
+  --curvas:rgba(150,118,80,.55);
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
@@ -74,11 +74,11 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:.93
 @media (min-width:1500px){html{font-size:17px}}
 @media (min-width:1900px){html{font-size:18px}}
 header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;position:relative;isolation:isolate}
-/* curvas de nivel tenues detrás del encabezado, como en un plano (img/curvas-de-nivel.svg, de scripts/curvas-de-nivel.js);
-   el dibujo es la máscara y el color sale de la paleta */
-header.top::before{content:"";position:absolute;z-index:-1;top:-18px;bottom:-10px;left:25%;right:calc(-1 * max(16px,env(safe-area-inset-right,0px)));
+/* curvas de nivel tenues detrás del encabezado, como en un plano: el dibujo (--curvas-img) lo pone js/ui/encabezado-curvas.js
+   (de scripts/curvas-de-nivel.js), es la máscara y el color sale de la paleta */
+html.con-curvas header.top::before{content:"";position:absolute;z-index:-1;top:-18px;bottom:-10px;left:25%;right:calc(-1 * max(16px,env(safe-area-inset-right,0px)));
   pointer-events:none;background:var(--curvas);
-  -webkit-mask:url(img/curvas-de-nivel.svg) right center/auto 100% no-repeat;mask:url(img/curvas-de-nivel.svg) right center/auto 100% no-repeat}
+  -webkit-mask:var(--curvas-img) right center/auto 100% no-repeat;mask:var(--curvas-img) right center/auto 100% no-repeat}
 h1{font-family:var(--display);font-weight:700;font-size:2.3rem;line-height:1;margin:0;letter-spacing:.01em;text-wrap:balance}
 h1 span{color:var(--hot)}  /* "Puntos" del nombre en naranja (lo pidió el usuario, 2026-12-08) */
 .sub{margin:4px 0 0;color:var(--muted);max-width:60ch}
@@ -334,6 +334,7 @@ html.velo-nativo body::after{content:"";position:fixed;inset:0;z-index:3000;poin
 <!-- antes que todo: al abrir en una ventana nueva, la app empieza en blanco (lo guardado sigue en Trabajos) -->
 <script src="js/ui/mudanza.js"></script>
 <script src="js/ui/sesion.js"></script>
+<script src="js/ui/encabezado-curvas.js"></script>
 </head>
 <body>
 

@@ -4,6 +4,8 @@
 # publica la versión en Releases (etiqueta v1.0.1) con un archivo por sistema. Los enlaces de descarga del README y de
 # la app apuntan a releases/latest/download/<archivo>.
 # Solo trabaja cuando la versión de sw.js todavía no está en Releases (o si se corre a mano desde Actions).
+# Si GitHub no consigue una Mac (a veces no tiene libres), se publican Windows, Linux y Android de todos modos, y cada
+# 6 horas se revisa si a la versión le falta el de Mac: si falta, se arma solo ese y se agrega a la misma versión.
 # El APK se firma con la llave del secreto ANDROID_KEYSTORE (la misma de siempre, para que se instale encima).
 # Este archivo se copia de publicacion/instaladores.yml del proyecto al publicar (scripts/publicar.js): no editarlo aquí.
 name: Instaladores
@@ -12,6 +14,8 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'   # cada 6 horas: agrega el de Mac si faltó
 
 permissions:
   contents: read
@@ -22,6 +26,8 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       falta: ${{ steps.v.outputs.falta }}
+      solo_mac: ${{ steps.v.outputs.solo_mac }}
+      matriz: ${{ steps.v.outputs.matriz }}
     steps:
       - uses: actions/checkout@v4
       - id: v
@@ -30,25 +36,30 @@ jobs:
         run: |
           V=$(node -p "require('./js/datos/novedades.js').VERSION")
           echo "version=$V" >> "$GITHUB_OUTPUT"
+          WIN='{"os":"windows-latest","sistema":"win"}'
+          MAC='{"os":"macos-latest","sistema":"mac"}'
+          LIN='{"os":"ubuntu-latest","sistema":"linux"}'
+          SOLO_MAC=false; MATRIZ="{\"include\":[$WIN,$MAC,$LIN]}"
           if gh release view "v$V" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "falta=false" >> "$GITHUB_OUTPUT"; echo "La versión $V ya está en Releases."
+            echo "falta=false" >> "$GITHUB_OUTPUT"
+            if gh release view "v$V" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep -qx 'TopoPuntos-Mac.dmg'; then
+              echo "La versión $V ya está completa en Releases."
+            elif [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+              SOLO_MAC=true; MATRIZ="{\"include\":[$MAC]}"; echo "A la versión $V le falta el de Mac: se arma solo ese."
+            fi
           else
             echo "falta=true" >> "$GITHUB_OUTPUT"; echo "Se arman los instaladores de la versión $V."
           fi
+          echo "solo_mac=$SOLO_MAC" >> "$GITHUB_OUTPUT"
+          echo "matriz=$MATRIZ" >> "$GITHUB_OUTPUT"
 
   escritorio:
     needs: version
-    if: needs.version.outputs.falta == 'true' || github.event_name == 'workflow_dispatch'
+    if: needs.version.outputs.falta == 'true' || needs.version.outputs.solo_mac == 'true' || github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            sistema: win
-          - os: macos-latest
-            sistema: mac
-          - os: ubuntu-latest
-            sistema: linux
+      # Windows, Mac (macos-latest) y Linux; solo Mac cuando es el que faltó (lo decide el trabajo "version")
+      matrix: ${{ fromJSON(needs.version.outputs.matriz) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
@@ -152,7 +163,7 @@ jobs:
 
   android:
     needs: version
-    if: needs.version.outputs.falta == 'true' || github.event_name == 'workflow_dispatch'
+    if: (needs.version.outputs.falta == 'true' || github.event_name == 'workflow_dispatch') && needs.version.outputs.solo_mac != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -217,6 +228,10 @@ jobs:
 
   publicar:
     needs: [ version, escritorio, android ]
+    # aunque falle uno (casi siempre la Mac, cuando GitHub no tiene): arriba se revisa qué archivos sí se armaron
+    if: >-
+      always() && needs.version.result == 'success' && needs.escritorio.result != 'cancelled' && needs.android.result != 'cancelled' &&
+      (needs.version.outputs.falta == 'true' || needs.version.outputs.solo_mac == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -235,14 +250,25 @@ jobs:
         run: |
           set -e
           V="${{ needs.version.outputs.version }}"
-          ls -la instaladores
-          node -e "
+          mkdir -p instaladores; ls -la instaladores
+          if [ "${{ needs.version.outputs.solo_mac }}" = true ]; then
+            # solo el de Mac que faltó; si tampoco se pudo esta vez, se intenta de nuevo en 6 horas
+            if [ ! -f instaladores/TopoPuntos-Mac.dmg ]; then echo "La Mac todavía no se pudo armar; se intenta de nuevo en 6 horas."; exit 0; fi
+          else
+            # Windows, Linux y Android son obligatorios: si falta uno, su prueba falló y no se publica nada
+            for a in TopoPuntos-Windows.exe TopoPuntos-Linux.deb TopoPuntos-Linux.AppImage TopoPuntos-Android.apk; do
+              if [ ! -f "instaladores/$a" ]; then echo "Falta $a: no se publica la versión $V."; exit 1; fi
+            done
+          fi
+          MAC=no; [ -f instaladores/TopoPuntos-Mac.dmg ] && MAC=si
+          if [ "$MAC" = no ] && gh release view "v$V" --json assets -q '.assets[].name' 2>/dev/null | grep -qx 'TopoPuntos-Mac.dmg'; then MAC=si; fi
+          MAC=$MAC node -e "
             const N = require('./js/datos/novedades.js'), v = N.lista.find(x => x.version === '$V');
             const t = '## ' + v.titulo + '\n\n' + v.cambios.map(c => '- ' + c).join('\n') + '\n\n' +
               '### Descargar\n\n' +
               '| Sistema | Archivo |\n|---|---|\n' +
               '| Windows 10 y 11 | TopoPuntos-Windows.exe |\n' +
-              '| Mac (Intel y Apple) | TopoPuntos-Mac.dmg |\n' +
+              '| Mac (Intel y Apple) | ' + (process.env.MAC === 'si' ? 'TopoPuntos-Mac.dmg' : 'TopoPuntos-Mac.dmg (se agrega en unas horas: GitHub no tenía una Mac libre)') + ' |\n' +
               '| Linux (Ubuntu, Debian, Mint) | TopoPuntos-Linux.deb |\n' +
               '| Linux (cualquier otro) | TopoPuntos-Linux.AppImage |\n' +
               '| Android | TopoPuntos-Android.apk |\n\n' +
@@ -252,6 +278,7 @@ jobs:
           cat notas.md
           if gh release view "v$V" > /dev/null 2>&1; then
             gh release upload "v$V" instaladores/* --clobber
+            gh release edit "v$V" --notes-file notas.md
           else
             gh release create "v$V" instaladores/* --title "TopoPuntos $V" --notes-file notas.md --target "$GITHUB_SHA" --latest
           fi

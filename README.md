@@ -161,6 +161,10 @@ Los archivos de cada versión están en **[Releases](https://github.com/zavalato
 
 ## Lo nuevo
 
+### 1.2.1 · Arreglo de las curvas de nivel (2026-12-08)
+
+- Las curvas de nivel del encabezado ya se ven en el programa de escritorio, en Android y al abrir la app desde un archivo. Antes solo se veían en la página.
+
 ### 1.2.0 · Más fácil de encontrar y de compartir (2026-12-08)
 
 - Al compartir el enlace de la app por WhatsApp o Facebook sale una vista previa con el nombre, para qué sirve y un croquis.

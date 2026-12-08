@@ -22,6 +22,12 @@
 
   var LISTA = [
     {
+      version: '1.2.1', fecha: '2026-12-08', titulo: 'Arreglo de las curvas de nivel',
+      cambios: [
+        'Las curvas de nivel del encabezado ya se ven en el programa de escritorio, en Android y al abrir la app desde un archivo. Antes solo se veían en la página.'
+      ]
+    },
+    {
       version: '1.2.0', fecha: '2026-12-08', titulo: 'Más fácil de encontrar y de compartir',
       cambios: [
         'Al compartir el enlace de la app por WhatsApp o Facebook sale una vista previa con el nombre, para qué sirve y un croquis.',
