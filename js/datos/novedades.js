@@ -22,6 +22,13 @@
 
   var LISTA = [
     {
+      version: '1.0.1', fecha: '2026-12-07', titulo: 'Nueva dirección',
+      cambios: [
+        'La app ahora está en zavalatopografia.github.io/topopuntos. La dirección vieja (bajada-de-puntos) te trae aquí sola. La app ahora es de la organización de Zavala Topografía en GitHub.',
+        'Tus trabajos guardados se pasan solos a la dirección nueva la primera vez que abres la vieja. Si tenías la app instalada, instálala otra vez desde la dirección nueva y quita la vieja.'
+      ]
+    },
+    {
       version: '1.0.0', fecha: '2026-12-07', titulo: 'Lanzamiento de TopoPuntos',
       cambios: [
         'La app ahora se llama TopoPuntos (antes "Bajada de Puntos"). Tus trabajos y respaldos siguen igual.',

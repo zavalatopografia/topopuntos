@@ -7,7 +7,9 @@
  *   La última versión vista queda en 'bajada-version-vista' (preferencia global de la app: no va en los trabajos).
  *   Quien abre la app por primera vez no la ve (para esa persona todo es nuevo); quien ya la usaba antes de que
  *   existiera esta clave (tenía otras claves 'bajada…' al abrir, Sesion.primeraVez) sí la ve.
- * Expone window.Novedades = { abrir(desde) }.
+ * - Si llega desde la dirección vieja (…/bajada-de-puntos/ manda aquí con ?mudanza=1), la ventana dice primero que la
+ *   app cambió de dirección y cómo instalarla otra vez.
+ * Expone window.Novedades = { abrir(desde, mudanza) }.
  */
 (function () {
   'use strict';
@@ -39,13 +41,24 @@
   document.head.appendChild(css);
 
   /** Abre la lista. Con `desde` (una versión), solo lo que cambió después de ella. */
-  function abrir(desde) {
+  function abrir(desde, mudanza) {
     if (document.querySelector('.nov-fondo')) return;
     var lista = desde ? N.desde(desde) : N.lista;
     if (!lista.length) lista = N.lista;
     var fondo = document.createElement('div');
     fondo.className = 'nov-fondo';
-    var intro = desde
+    // cuántos trabajos guardados se trajeron de la dirección vieja (js/ui/mudanza.js)
+    var traidos = null;
+    try { traidos = JSON.parse(sessionStorage.getItem('topopuntos-mudanza-resultado') || 'null'); sessionStorage.removeItem('topopuntos-mudanza-resultado'); } catch (e) { traidos = null; }
+    var trabajos = !traidos ? 'Tus trabajos siguen aquí. '
+      : traidos.trabajos === 1 ? 'Se trajo tu trabajo guardado. '
+      : traidos.trabajos > 1 ? 'Se trajeron tus ' + traidos.trabajos + ' trabajos guardados. '
+      : traidos.modo === 'todo' ? 'Se trajo lo que tenías en la app. ' : 'Tus trabajos siguen aquí. ';
+    var intro = mudanza
+      ? '<p class="nov-intro"><b>TopoPuntos cambió de dirección: ahora está en esta página.</b> ' + trabajos +
+        'Si la tenías instalada en el teléfono o la computadora, instálala otra vez desde esta página ' +
+        '(«Instalar» o «Agregar a pantalla de inicio») y quita la vieja.</p>'
+      : desde
       ? '<p class="hint nov-intro">TopoPuntos se actualizó a la versión <span translate="no">' + esc(N.VERSION) + '</span>. Esto es lo que cambió:</p>'
       : '<p class="hint nov-intro">Lo que cambió en cada versión, la más nueva primero.</p>';
     fondo.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-labelledby="novTit">' +
@@ -88,8 +101,15 @@
   try { vista = localStorage.getItem(CLAVE); localStorage.setItem(CLAVE, N.VERSION); } catch (e) { hayAlmacen = false; }
   // sin almacenamiento no se muestra sola (saldría cada vez que se abre)
   var mostrar = hayAlmacen && (vista ? N.comparar(N.VERSION, vista) > 0 : yaLaUsaba);
+  // Llegó desde la dirección vieja (…/bajada-de-puntos/ manda aquí con ?mudanza=1): se le dice que la app cambió de
+  // dirección, cada vez que llegue así (si sigue abriendo la app instalada vieja, es para que la instale otra vez).
+  var mudanza = /[?&]mudanza=1(&|$)/.test(location.search || '');
+  if (mudanza && history.replaceState) {
+    try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) { /* nada */ }
+  }
   // desde la que tenía; si venía de antes de 1.0.0 (sin clave), todo lo de 1.0.0
-  if (mostrar) setTimeout(function () { abrir(vista || '0.0.0'); }, 400);
+  // (si ya había visto esta versión y solo llega por la mudanza, va la lista completa)
+  if (mostrar || mudanza) setTimeout(function () { abrir(mostrar ? vista || '0.0.0' : null, mudanza); }, 400);
 
   window.Novedades = { abrir: abrir };
 })();

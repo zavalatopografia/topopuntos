@@ -12,7 +12,7 @@
  */
 (function () {
   'use strict';
-  var REPO = 'zavalamartinezadrianantonio7-star/topopuntos';
+  var REPO = 'zavalatopografia/topopuntos';
   // si la app se sirve desde GitHub Pages de otra cuenta, los instaladores son de esa cuenta
   (function () {
     var m = /^([a-z0-9-]+)\.github\.io$/i.exec(location.hostname || ''), r = (location.pathname || '').split('/')[1];

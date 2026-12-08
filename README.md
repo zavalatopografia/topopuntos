@@ -2,7 +2,7 @@
 
 **App de topografía gratuita que funciona sin internet y con estaciones totales de cualquier marca.**
 
-**[Abrir TopoPuntos](https://zavalamartinezadrianantonio7-star.github.io/bajada-de-puntos/)** · se usa en el navegador de la
+**[Abrir TopoPuntos](https://zavalatopografia.github.io/topopuntos/)** · se usa en el navegador de la
 computadora o del teléfono, y se puede instalar como app ("Agregar a pantalla de inicio" o "Instalar").
 
 ---
@@ -128,7 +128,7 @@ Una sola herramienta, gratuita y en español, que:
 
 | Dónde | Cómo |
 |---|---|
-| Navegador (cualquier sistema) | [Abrir TopoPuntos](https://zavalamartinezadrianantonio7-star.github.io/bajada-de-puntos/) y, si quieres, "Instalar" o "Agregar a pantalla de inicio" |
+| Navegador (cualquier sistema) | [Abrir TopoPuntos](https://zavalatopografia.github.io/topopuntos/) y, si quieres, "Instalar" o "Agregar a pantalla de inicio" |
 | Android | Igual que arriba. La app de Android (APK) agrega Bluetooth con la estación y el GNSS |
 | iPhone y iPad | Safari → Compartir → "Agregar a inicio" |
 | Windows, Mac y Linux | Desde el navegador, o con el programa de escritorio |
@@ -136,6 +136,11 @@ Una sola herramienta, gratuita y en español, que:
 Los instaladores (APK y programa de escritorio) se publican en **Releases**, en esta misma página de GitHub.
 
 ## Lo nuevo
+
+### 1.0.1 · Nueva dirección (2026-12-07)
+
+- La app ahora está en zavalatopografia.github.io/topopuntos. La dirección vieja (bajada-de-puntos) te trae aquí sola. La app ahora es de la organización de Zavala Topografía en GitHub.
+- Tus trabajos guardados se pasan solos a la dirección nueva la primera vez que abres la vieja. Si tenías la app instalada, instálala otra vez desde la dirección nueva y quita la vieja.
 
 ### 1.0.0 · Lanzamiento de TopoPuntos (2026-12-07)
 
