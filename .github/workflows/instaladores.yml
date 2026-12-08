@@ -170,6 +170,8 @@ jobs:
       - name: Preparar (la app web de este repositorio va adentro del APK)
         env:
           LLAVE: ${{ secrets.ANDROID_KEYSTORE }}
+          # huella SHA-256 de app/fixed-debug.keystore del proyecto (no revela la llave)
+          HUELLA: 9fb24946fef3e18338f1fc79e94dbdb90141d561792e30c8efed1a1a4f1580cf
         run: |
           set -e
           W=android/app/src/main/assets/www
@@ -181,7 +183,10 @@ jobs:
           done
           ls "$W"
           if [ -z "$LLAVE" ]; then echo "Falta el secreto ANDROID_KEYSTORE (la llave con que se firma el APK)."; exit 1; fi
-          echo "$LLAVE" | base64 -d > android/app/fixed-debug.keystore
+          # sin espacios ni saltos de línea que se cuelan al pegarla en GitHub
+          printf '%s' "$LLAVE" | tr -d ' \r\n\t' | base64 -d > android/app/fixed-debug.keystore || { echo "El secreto ANDROID_KEYSTORE no es texto base64 válido."; exit 1; }
+          # que sea la llave de siempre (si no, el APK nuevo no se instalaría encima del que ya tienen)
+          echo "$HUELLA  android/app/fixed-debug.keystore" | sha256sum -c - || { echo "El secreto ANDROID_KEYSTORE no es la llave de siempre (fixed-debug.keystore)."; exit 1; }
 
       - name: Compilar
         working-directory: android
