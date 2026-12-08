@@ -22,6 +22,7 @@ const SALIDAS = path.resolve(arg('salidas', path.join(os.tmpdir(), 'bajada-prueb
 const PUERTO = String(9300 + (process.pid % 500));
 const ESPERADO = JSON.parse(fs.readFileSync(path.join(ARCHIVOS, 'esperado.json'), 'utf8'));
 const espera = ms => new Promise(r => setTimeout(r, ms));
+const BLOQUEO = 'https://example.com/topopuntos-prueba-de-bloqueo';   // la página nunca debe poder pedirlo
 
 // ---------- resultados ----------
 const resultados = [];
@@ -108,6 +109,14 @@ async function main() {
   revisa(pie.texto.includes('TopoPuntos ' + info.esc.version) && /Novedades$/.test(pie.texto), 'el pie dice la versión y "Novedades"', pie.texto);
   revisa(!pie.novedadesSola, 'la primera vez que se abre no salen las Novedades solas');
   revisa(!(await ev('return !!window.Estacion')), 'no se cree Android (sin Bluetooth de teléfono)');
+  // seguridad (V16): la página lee sus propios archivos, pero no otros de la computadora (este mismo archivo de prueba,
+  // que está fuera de www/) ni sale a internet (permisos.js)
+  const leer = u => 'try { const r = await fetch(' + JSON.stringify(u) + '); await r.text(); return "leyó"; } catch (e) { return "bloqueado"; }';
+  const propio = await ev(leer('js/datos/novedades.js'));
+  const ajeno = await ev(leer(require('node:url').pathToFileURL(__filename).href));
+  const web = await ev(leer(BLOQUEO));
+  revisa(propio === 'leyó' && ajeno === 'bloqueado' && web === 'bloqueado',
+    'la página solo lee sus archivos: no otros de la computadora ni internet', 'suyo: ' + propio + ' · de la PC: ' + ajeno + ' · internet: ' + web);
   // avisos de la app (toast); se vuelve a poner si la app se recarga (al abrir un respaldo)
   const instalarAvisos = () => ev(`if(window.__avisos) return 1;window.__avisos=[]; const t=document.getElementById('toast');
     new MutationObserver(()=>{ if(!t.hidden&&t.textContent) window.__avisos.push(t.firstChild?t.firstChild.textContent:t.textContent); }).observe(t,{childList:true,subtree:true,attributes:true}); return 1;`);
@@ -329,7 +338,8 @@ async function main() {
   // ---------- 8. lo que no debe pasar ----------
   console.log('\n8. Sin errores ni internet');
   revisa(!errores.length, 'sin errores de JavaScript', errores.slice(0, 5).join(' | '));
-  revisa(!pedidos.length, 'no pidió nada a internet', pedidos.slice(0, 5).join(' | '));
+  const deVerdad = pedidos.filter(u => u !== BLOQUEO);   // (menos el que pidió la prueba de seguridad a propósito)
+  revisa(!deVerdad.length, 'no pidió nada a internet', deVerdad.slice(0, 5).join(' | '));
   await captura('final');
 
   // ---------- 9. revisar los archivos con herramientas aparte ----------

@@ -47,7 +47,8 @@ class NtripLink(
             val encabezado = StringBuilder(primera).append("\r\n")
             val esIcy = primera.startsWith("ICY", ignoreCase = true)
             if (!esIcy && primera.startsWith("HTTP/", ignoreCase = true)) {
-                while (true) {
+                var lineas = 0
+                while (lineas++ < 100) {   // tope: un caster malo no llena la memoria con encabezados sin fin
                     val l = leerLinea(input)
                     if (l.isEmpty()) break
                     encabezado.append(l).append("\r\n")
@@ -134,7 +135,7 @@ class NtripLink(
 
         private fun linea(): String {
             val sb = StringBuilder()
-            while (true) {
+            while (sb.length < 8192) {   // tope, como leerLinea: el tamaño de un pedazo nunca es tan largo
                 val c = input.read()
                 if (c < 0) { fin = true; break }
                 if (c == '\n'.code) break

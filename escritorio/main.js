@@ -9,6 +9,7 @@
 const { app, BrowserWindow, Menu, shell, net, dialog } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+const { peticionPermitida } = require('./permisos.js');
 
 const WWW = path.join(__dirname, 'www');
 const REPO = 'zavalatopografia/topopuntos';
@@ -55,6 +56,14 @@ function crearVentana() {
       additionalArguments: ['--bajada-version=' + app.getVersion()] },
   });
   ventana.once('ready-to-show', () => ventana.show());
+
+  // La página solo lee sus propios archivos (www/) y no sale a internet (permisos.js; seguridad V16). Solo se revisa lo
+  // que pide la ventana: la búsqueda de versión nueva (net.fetch, desde aquí) no tiene ventana y sigue igual.
+  const idVentana = ventana.webContents.id;
+  ventana.webContents.session.webRequest.onBeforeRequest((d, responder) => {
+    const deLaVentana = d.webContentsId === idVentana || (d.webContents && d.webContents.id === idVentana);
+    responder({ cancel: deLaVentana && !peticionPermitida(d.url, WWW) });
+  });
 
   // enlaces de fuera: en el navegador de la computadora; la ventana nunca sale de la app
   ventana.webContents.setWindowOpenHandler(({ url }) => {

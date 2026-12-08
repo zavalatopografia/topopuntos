@@ -1,7 +1,7 @@
 // TopoPuntos (antes "Bajada de Puntos"): guarda la app en el teléfono para que funcione sin señal.
 // Versión de la app (mayor.menor.parche): la misma que la primera de js/datos/novedades.js. Al cambiarla, los teléfonos
 // y las PCs descargan la versión nueva (el caché viejo se borra).
-const VERSION = '1.0.3';
+const VERSION = '1.0.4';
 const CACHE = 'topopuntos-' + VERSION;
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png',
   './js/cogo/angulos.js', './js/cogo/rumbo-azimut.js', './js/cogo/inversa.js', './js/cogo/radiacion.js', './js/cogo/intersecciones.js', './js/cogo/poligonal.js', './js/cogo/poligonal-mc.js', './js/cogo/cuadro.js', './js/cogo/plano.js', './js/cogo/utm.js', './js/cogo/nmea.js', './js/cogo/curvas.js', './js/cogo/division.js', './js/cogo/codigos.js', './js/cogo/transformacion.js', './js/cogo/estacion-libre.js', './js/cogo/nivelacion.js', './js/cogo/linea.js', './js/cogo/formatos.js', './js/cogo/superficie.js', './js/cogo/alineamiento.js', './js/cogo/perfiles.js', './js/cogo/replanteo.js', './js/cogo/observaciones.js', './js/lectores/dxf.js', './js/lectores/campo.js', './js/lectores/landxml.js', './js/lectores/estaciones.js', './js/datos/zonas-utm.js', './js/datos/novedades.js', './js/lib/pdf.js', './js/lib/xlsx.js', './js/lib/ntrip.js',

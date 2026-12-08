@@ -1,7 +1,7 @@
 {
   "name": "topopuntos",
   "productName": "TopoPuntos",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "App de topografía gratuita que funciona sin internet",
   "homepage": "https://zavalatopografia.github.io/topopuntos/",
   "author": {
@@ -29,6 +29,7 @@
     },
     "files": [
       "main.js",
+      "permisos.js",
       "preload.js",
       "www/**/*"
     ],

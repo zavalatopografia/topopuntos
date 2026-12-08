@@ -161,26 +161,32 @@ Los archivos de cada versión están en **[Releases](https://github.com/zavalato
 
 ## Lo nuevo
 
+### 1.0.4 · Arreglos de seguridad (2026-12-07)
+
+- Programa de escritorio: la app solo lee sus propios archivos; ya no puede abrir otros archivos de la computadora ni conectarse a internet.
+- Android: el Bluetooth y las correcciones NTRIP tienen tope de memoria. Un equipo o un caster que manda datos sin saltos de línea ya no cierra la app.
+- La mudanza de trabajos desde la dirección vieja ya no se puede cancelar con un enlace preparado.
+
 ### 1.0.3 · Otro arreglo de seguridad (2026-12-07)
 
-- Se cerró otra forma de usar un enlace preparado para meter trabajos falsos en tu app. No hace falta que hagas nada.
+- Se cerró otra forma de meter trabajos falsos en la app con un enlace preparado.
 
 ### 1.0.2 · Arreglo de seguridad (2026-12-07)
 
-- Se cerró una falla con la que alguien podía meter trabajos falsos en tu app con un enlace preparado. Si te llega un enlace raro a TopoPuntos, no hace falta que hagas nada: ya no funciona.
+- Se cerró una falla que dejaba meter trabajos falsos en la app con un enlace preparado.
 - La lista de "Trabajos" ya no muestra nada que no sea de la app.
 
 ### 1.0.1 · Nueva dirección (2026-12-07)
 
-- La app ahora está en zavalatopografia.github.io/topopuntos. La dirección vieja (bajada-de-puntos) te trae aquí sola. La app ahora es de la organización de Zavala Topografía en GitHub.
-- Tus trabajos guardados se pasan solos a la dirección nueva la primera vez que abres la vieja. Si tenías la app instalada, instálala otra vez desde la dirección nueva y quita la vieja.
+- La app ahora está en zavalatopografia.github.io/topopuntos, de la organización de Zavala Topografía en GitHub. La dirección vieja (bajada-de-puntos) manda sola a la nueva.
+- Los trabajos guardados pasan solos a la dirección nueva la primera vez que se abre la vieja. La app instalada desde la dirección vieja se instala otra vez desde la nueva.
 
 ### 1.0.0 · Lanzamiento de TopoPuntos (2026-12-07)
 
-- La app ahora se llama TopoPuntos (antes "Bajada de Puntos"). Tus trabajos y respaldos siguen igual.
+- La app ahora se llama TopoPuntos (antes "Bajada de Puntos"). Los trabajos y respaldos siguen igual.
 - Programa para Windows, Mac y Linux, y app para Android, con botones de descarga en la página. Funcionan sin internet.
 - Nuevo: Convertir archivos. Pasa uno o varios archivos a otro formato sin abrirlos, con todos sus decimales.
-- Nuevo: libro de Excel .xlsx, que se abre bien aunque tu Windows use coma para los decimales.
+- Nuevo: libro de Excel .xlsx, que se abre bien aunque Windows use coma para los decimales.
 - El DXF para AutoCAD ahora está en la lista de formatos, junto con los demás. Los acentos y la ñ se ven bien en AutoCAD y las coordenadas llevan todos sus decimales.
 - Archivos muy grandes (100 000 puntos) abren en un par de segundos.
 - Se leen archivos con renglones sueltos, separadores mezclados, texto "entre comillas" o números de Excel en notación científica.

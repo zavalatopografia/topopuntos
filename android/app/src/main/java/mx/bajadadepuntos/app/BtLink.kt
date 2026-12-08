@@ -29,6 +29,8 @@ class BtLink(
     companion object {
         private val SPP: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
         private const val IDLE_FLUSH_MS = 400L
+        // una línea nunca pasa de esto: si el equipo manda sin saltos de línea, se manda en pedazos (no llena la memoria)
+        private const val MAX_LINE = 65_536
     }
 
     @Volatile private var socket: BluetoothSocket? = null
@@ -80,7 +82,7 @@ class BtLink(
                     when (c) {
                         '\r', '\n', '\u0003', '\u0004' -> emit(line)
                         '\u0002', '\u0000' -> { }
-                        else -> line.append(c)
+                        else -> { line.append(c); if (line.length >= MAX_LINE) emit(line) }
                     }
                 }
             }
