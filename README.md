@@ -124,6 +124,7 @@ Una sola herramienta, gratuita y en español, que:
 - Rumbo ↔ azimut.
 - Grados, minutos y segundos ↔ decimales (también gon).
 - UTM ↔ latitud y longitud, con las 60 zonas y los países de cada una.
+- Otras proyecciones: Transversa de Mercator (Gauss-Krüger) y Cónica Conforme de Lambert de 1 y 2 paralelos, con los parámetros del plano o de la lista de proyecciones nacionales (EPSG); un punto o toda la libreta entre UTM y esa proyección.
 - Transformación de coordenadas y factor de escala.
 
 ### Exportar
@@ -131,7 +132,10 @@ Una sola herramienta, gratuita y en español, que:
 - AutoCAD: DXF con puntos, número, descripción, elevación y líneas.
 - Excel: CSV con encabezados y libro .xlsx (se abre bien en cualquier país, también con coma decimal).
 - Google Earth: KML.
+- GPS de mano y apps de mapas: GPX (para llegar a mojoneras y vértices).
+- QGIS, ArcGIS y catastro: Shapefile (puntos, líneas y polígonos con superficie y perímetro; con .prj si eliges el marco) y GeoJSON.
 - LandXML 1.2: puntos, superficie, eje con rasante y predio.
+- Subir puntos a la estación para replantear: Leica GSI-16, Sokkia SDR33 (también Spectra Precision y otras que leen SDR) y CSV para Topcon, Nikon, South y otras.
 - Decimales a elegir o todos los que trae el archivo; metros o pies.
 - Compartir por WhatsApp, correo o Drive, o copiar la lista.
 
@@ -160,6 +164,16 @@ Los archivos de cada versión están en **[Releases](https://github.com/zavalato
 (los enlaces de [Descargar](#descargar) siempre bajan la más nueva).
 
 ## Lo nuevo
+
+### 1.3.0 · Subir puntos a la estación, mapas y otras proyecciones (2026-12-17)
+
+- Exportar → Leica GSI-16 y Sokkia SDR33: pasa los puntos a la estación para replantearlos, sin Leica Infinity ni Sokkia Link. Nombres y códigos se ajustan a lo que acepta el equipo.
+- Exportar → CSV para la estación: para cargar los puntos en Topcon, Nikon, South y otras (Punto, Norte, Este, Elevación, Código).
+- Exportar → GPX: los puntos como waypoints para llegar a mojoneras y vértices con un GPS de mano o el teléfono.
+- Exportar → Shapefile: para QGIS, ArcGIS y catastro, con capas de puntos, líneas y polígonos (con superficie y perímetro). Si eliges el marco de referencia, va también el .prj y el programa ya sabe dónde está.
+- Exportar → GeoJSON: para QGIS y mapas web, en latitud y longitud.
+- Cálculos → Otras proyecciones: Transversa de Mercator y Lambert con los parámetros del plano, o una de la lista (INEGI, Lambert-93, Origen Nacional de Colombia, fajas de Argentina, CRTM05 y más). Pasa un punto o toda la libreta entre UTM y esa proyección.
+- Convertir archivos también da estos formatos.
 
 ### 1.2.1 · Arreglo de las curvas de nivel (2026-12-08)
 

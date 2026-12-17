@@ -204,7 +204,7 @@
     { titulo: 'Replanteo', ids: ['replanteo'] },
     { titulo: 'Predios y planos', ids: ['cuadro', 'division', 'plano'] },
     { titulo: 'Caminos y terreno', ids: ['curvas', 'perfiles', 'superficie'] },
-    { titulo: 'Conversiones', ids: ['rumbo', 'gms', 'utm', 'transformacion'] }
+    { titulo: 'Conversiones', ids: ['rumbo', 'gms', 'utm', 'proyeccion', 'transformacion'] }
   ];
   var LLAVE_RECIENTES = 'bajada-calc-recientes', MAX_RECIENTES = 4;
   // desc: lo que hace, en una línea. claves: palabras con que lo busca la gente (además del nombre).
@@ -227,6 +227,7 @@
     rumbo: { desc: 'De rumbo a azimut y al revés', claves: 'rumbo azimut' },
     gms: { desc: 'Grados, minutos y segundos ↔ decimales', claves: 'grados minutos segundos decimal gon' },
     utm: { desc: 'UTM ↔ latitud y longitud, zona por país', claves: 'utm geograficas latitud longitud zona gps' },
+    proyeccion: { desc: 'Transversa de Mercator, Lambert y mallas nacionales', claves: 'proyeccion lambert transversa mercator gauss kruger lcc tm epsg inegi posgar magna lambert-93 conica' },
     transformacion: { desc: 'Cambiar de sistema y factor de escala', claves: 'transformacion helmert escala factor combinado arbitrarias' }
   };
   var ICONOS = {
@@ -248,6 +249,7 @@
     rumbo: '<circle cx="12" cy="12" r="9"/><path d="M12 5.5l2.4 6.5H9.6Z"/><path d="M12 18.5 9.6 12h4.8Z" opacity=".45"/>',
     gms: '<path d="M4 20h16M4 20 15 6"/><path d="M10.5 20a6.5 6.5 0 0 0-2.3-5"/><circle cx="18" cy="12.5" r="1.7"/>',
     utm: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3 3.2 15 0 18M12 3c-3.2 3-3.2 15 0 18"/>',
+    proyeccion: '<path d="M12 3L3 20h18z"/><path d="M7.5 12h9M5.5 16h13M12 3v17"/>',
     transformacion: '<rect x="3" y="12" width="8" height="8" rx="1.5"/><rect x="13" y="4" width="8" height="8" rx="1.5"/><path d="M7 9.5V7a1 1 0 0 1 1-1h2.5M17 14.5V17a1 1 0 0 1-1 1h-2.5"/><path d="M9.3 4.4 10.8 6 9.3 7.6M14.7 16.4 13.2 18l1.5 1.6"/>'
   };
   function icono(id) {

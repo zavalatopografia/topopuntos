@@ -85,7 +85,7 @@
     var fmt = $('#convFmt', fondo), zona = $('#convZona', fondo), orden = $('#convOrden', fondo), lista = $('#convLista', fondo), ir = $('#convIr', fondo);
     if (pref.fmt && fmt.querySelector('option[value="' + pref.fmt + '"]')) fmt.value = pref.fmt;
     zona.value = pref.zona || ''; orden.value = pref.orden || '';
-    function ajustar() { $('#convZonaL', fondo).hidden = fmt.value !== 'kml'; }
+    function ajustar() { $('#convZonaL', fondo).hidden = ['kml', 'gpx', 'geojson'].indexOf(fmt.value) < 0; }
     function recordar() { guardarPref({ fmt: fmt.value, zona: zona.value.trim(), orden: orden.value }); }
     ajustar();
     fmt.addEventListener('change', function () { ajustar(); recordar(); revisar(); });

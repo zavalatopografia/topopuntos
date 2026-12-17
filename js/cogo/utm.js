@@ -2,6 +2,8 @@
  * COGO · UTM ↔ geográficas
  * Proyección transversa de Mercator con las series de Krüger hasta n⁶ (Karney 2011):
  * error menor a 0.1 mm dentro de la zona. Mismo método que GeographicLib.
+ * tm() y tmInversa() son la Transversa de Mercator con cualquier origen (EPSG 9807: Gauss-Krüger, mallas nacionales);
+ * UTM es el caso con factor 0.9996, origen en el ecuador y falso Este de 500 000 m.
  *
  * Elipsoides: GRS80 (el de los marcos oficiales de casi toda América y Europa: ITRF, SIRGAS, NAD83,
  * ETRS89; en México, ITRF2008 de INEGI) y WGS84 (GPS). Entre ellos hay menos de 1 mm.
@@ -70,22 +72,34 @@
   }
   function meridianoCentral(zona) { return zona * 6 - 183; }
 
+  /** ξ (la serie de Krüger) en una latitud sobre el meridiano central: el arco desde el ecuador al origen de una TM. */
+  function xiDeLatitud(lat, c) {
+    if (lat >= 90) return Math.PI / 2;
+    if (lat <= -90) return -Math.PI / 2;
+    var e = c.e, tau = Math.tan(lat * RAD);
+    var sigma = Math.sinh(e * Math.atanh(e * tau / Math.sqrt(1 + tau * tau)));
+    var xiP = Math.atan(tau * Math.sqrt(1 + sigma * sigma) - sigma * Math.sqrt(1 + tau * tau)), xi = xiP;
+    for (var j = 1; j <= 6; j++) xi += c.alfa[j] * Math.sin(2 * j * xiP);
+    return xi;
+  }
+  function revisarTm(p) {
+    if (!p || ![p.lat0, p.lon0, p.k0, p.fe, p.fn].every(Number.isFinite)) throw new Error('A la proyección le faltan datos: latitud y longitud del origen, factor de escala, falso Este y falso Norte.');
+    if (p.lat0 < -90 || p.lat0 > 90) throw new Error('La latitud del origen debe estar entre 90° S y 90° N.');
+    if (p.lon0 < -180 || p.lon0 > 180) throw new Error('La longitud del origen debe estar entre 180° W y 180° E.');
+    if (!(p.k0 > 0)) throw new Error('El factor de escala debe ser mayor que cero.');
+  }
+
   /**
-   * @param {number} lat  grados decimales (Sur negativo)
-   * @param {number} lon  grados decimales (Oeste negativo)
-   * @param {{zona?: number, elipsoide?: 'GRS80'|'WGS84'|{a,f}}} [opciones]
-   * @returns {{este, norte, zona, hemisferio, factorEscala, convergencia, fueraDeZona}}
-   *   convergencia en grados (ángulo del norte de cuadrícula al norte geográfico).
+   * Transversa de Mercator con cualquier origen y factor de escala (EPSG 9807; Gauss-Krüger). UTM es un caso de esta.
+   * @param {{lat0, lon0, k0, fe, fn, elipsoide?}} p  origen en grados; falsos Este y Norte en metros (o la unidad de a)
+   * @returns {{este, norte, factorEscala, convergencia}}  convergencia en grados (del norte de cuadrícula al geográfico)
    */
-  function geograficasAUtm(lat, lon, opciones) {
-    opciones = opciones || {};
+  function tm(lat, lon, p) {
+    revisarTm(p);
     if (!Number.isFinite(lat) || lat < -90 || lat > 90) throw new Error('Revisa la latitud.');
     if (!Number.isFinite(lon) || lon < -180 || lon > 180) throw new Error('Revisa la longitud.');
-    if (lat < -80 || lat > 84) throw new Error('UTM solo cubre de 80° S a 84° N.');
-    var el = elipsoide(opciones.elipsoide), c = constantes(el), e = c.e;
-    var zona = opciones.zona != null ? opciones.zona : zonaDeLongitud(lon);
-    if (!(zona >= 1 && zona <= 60 && Math.floor(zona) === zona)) throw new Error('La zona UTM debe ser un número del 1 al 60.');
-    var dLon = lon - meridianoCentral(zona);
+    var el = elipsoide(p.elipsoide), c = constantes(el), e = c.e;
+    var dLon = lon - p.lon0;
     if (dLon > 180) dLon -= 360; else if (dLon < -180) dLon += 360;
 
     var fi = lat * RAD, la = dLon * RAD;
@@ -96,53 +110,43 @@
     var xiP = Math.atan2(tauP, cosLa);
     var etaP = Math.asinh(sinLa / Math.sqrt(tauP * tauP + cosLa * cosLa));
 
-    var xi = xiP, eta = etaP, p = 1, q = 0;
+    var xi = xiP, eta = etaP, pp = 1, q = 0;
     for (var j = 1; j <= 6; j++) {
       var a = c.alfa[j];
       xi += a * Math.sin(2 * j * xiP) * Math.cosh(2 * j * etaP);
       eta += a * Math.cos(2 * j * xiP) * Math.sinh(2 * j * etaP);
-      p += 2 * j * a * Math.cos(2 * j * xiP) * Math.cosh(2 * j * etaP);
+      pp += 2 * j * a * Math.cos(2 * j * xiP) * Math.cosh(2 * j * etaP);
       q += 2 * j * a * Math.sin(2 * j * xiP) * Math.sinh(2 * j * etaP);
     }
-    var x = K0 * c.A * eta, y = K0 * c.A * xi;
-
-    var gamma = Math.atan(tauP / Math.sqrt(1 + tauP * tauP) * Math.tan(la)) + Math.atan2(q, p);
+    var gamma = Math.atan(tauP / Math.sqrt(1 + tauP * tauP) * Math.tan(la)) + Math.atan2(q, pp);
     var sinFi = Math.sin(fi);
-    var k = K0 * (Math.sqrt(1 - e * e * sinFi * sinFi) * Math.sqrt(1 + tau * tau) / Math.sqrt(tauP * tauP + cosLa * cosLa)) *
-      (c.A / el.a * Math.sqrt(p * p + q * q));
-
+    var k = p.k0 * (Math.sqrt(1 - e * e * sinFi * sinFi) * Math.sqrt(1 + tau * tau) / Math.sqrt(tauP * tauP + cosLa * cosLa)) *
+      (c.A / el.a * Math.sqrt(pp * pp + q * q));
     return {
-      este: x + FALSO_ESTE,
-      norte: lat < 0 ? y + FALSO_NORTE_SUR : y,
-      zona: zona,
-      hemisferio: lat < 0 ? 'S' : 'N',
+      este: p.fe + p.k0 * c.A * eta,
+      norte: p.fn + p.k0 * c.A * (xi - xiDeLatitud(p.lat0, c)),
       factorEscala: k,
       convergencia: gamma / RAD,
-      fueraDeZona: Math.abs(dLon) > 3 + 1e-9
+      dLon: dLon
     };
   }
 
   /**
-   * @param {number} este  @param {number} norte  @param {number} zona  @param {'N'|'S'} hemisferio
+   * Inversa de tm(): de Este y Norte a latitud y longitud.
    * @returns {{lat, lon, factorEscala, convergencia}}
    */
-  function utmAGeograficas(este, norte, zona, hemisferio, opciones) {
-    opciones = opciones || {};
+  function tmInversa(este, norte, p) {
+    revisarTm(p);
     if (!Number.isFinite(este)) throw new Error('Revisa el Este (X).');
     if (!Number.isFinite(norte)) throw new Error('Revisa el Norte (Y).');
-    if (!(zona >= 1 && zona <= 60 && Math.floor(zona) === zona)) throw new Error('La zona UTM debe ser un número del 1 al 60.');
-    hemisferio = String(hemisferio || 'N').toUpperCase();
-    if (hemisferio !== 'N' && hemisferio !== 'S') throw new Error('El hemisferio debe ser Norte (N) o Sur (S).');
-    var el = elipsoide(opciones.elipsoide), c = constantes(el), e = c.e;
-
-    var x = este - FALSO_ESTE, y = hemisferio === 'S' ? norte - FALSO_NORTE_SUR : norte;
-    var eta = x / (K0 * c.A), xi = y / (K0 * c.A);
-    var xiP = xi, etaP = eta, p = 1, q = 0;
+    var el = elipsoide(p.elipsoide), c = constantes(el), e = c.e;
+    var eta = (este - p.fe) / (p.k0 * c.A), xi = (norte - p.fn) / (p.k0 * c.A) + xiDeLatitud(p.lat0, c);
+    var xiP = xi, etaP = eta, pp = 1, q = 0;
     for (var j = 1; j <= 6; j++) {
       var b = c.beta[j];
       xiP -= b * Math.sin(2 * j * xi) * Math.cosh(2 * j * eta);
       etaP -= b * Math.cos(2 * j * xi) * Math.sinh(2 * j * eta);
-      p -= 2 * j * b * Math.cos(2 * j * xi) * Math.cosh(2 * j * eta);
+      pp -= 2 * j * b * Math.cos(2 * j * xi) * Math.cosh(2 * j * eta);
       q += 2 * j * b * Math.sin(2 * j * xi) * Math.sinh(2 * j * eta);
     }
     var sinhEtaP = Math.sinh(etaP), sinXiP = Math.sin(xiP), cosXiP = Math.cos(xiP);
@@ -159,14 +163,54 @@
     var fi = Math.atan(tau);
     var la = Math.atan2(sinhEtaP, cosXiP);
 
-    var gamma = Math.atan(Math.tan(xiP) * Math.tanh(etaP)) + Math.atan2(q, p);
+    var gamma = Math.atan(Math.tan(xiP) * Math.tanh(etaP)) + Math.atan2(q, pp);
     var sinFi = Math.sin(fi);
-    var k = K0 * (Math.sqrt(1 - e * e * sinFi * sinFi) * Math.sqrt(1 + tau * tau) * Math.sqrt(sinhEtaP * sinhEtaP + cosXiP * cosXiP)) *
-      (c.A / el.a / Math.sqrt(p * p + q * q));
+    var k = p.k0 * (Math.sqrt(1 - e * e * sinFi * sinFi) * Math.sqrt(1 + tau * tau) * Math.sqrt(sinhEtaP * sinhEtaP + cosXiP * cosXiP)) *
+      (c.A / el.a / Math.sqrt(pp * pp + q * q));
 
-    var lon = meridianoCentral(zona) + la / RAD;
+    var lon = p.lon0 + la / RAD;
     if (lon > 180) lon -= 360; else if (lon < -180) lon += 360;
     return { lat: fi / RAD, lon: lon, factorEscala: k, convergencia: gamma / RAD };
+  }
+
+  /**
+   * @param {number} lat  grados decimales (Sur negativo)
+   * @param {number} lon  grados decimales (Oeste negativo)
+   * @param {{zona?: number, elipsoide?: 'GRS80'|'WGS84'|{a,f}}} [opciones]
+   * @returns {{este, norte, zona, hemisferio, factorEscala, convergencia, fueraDeZona}}
+   *   convergencia en grados (ángulo del norte de cuadrícula al norte geográfico).
+   */
+  function geograficasAUtm(lat, lon, opciones) {
+    opciones = opciones || {};
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90) throw new Error('Revisa la latitud.');
+    if (!Number.isFinite(lon) || lon < -180 || lon > 180) throw new Error('Revisa la longitud.');
+    if (lat < -80 || lat > 84) throw new Error('UTM solo cubre de 80° S a 84° N.');
+    var zona = opciones.zona != null ? opciones.zona : zonaDeLongitud(lon);
+    if (!(zona >= 1 && zona <= 60 && Math.floor(zona) === zona)) throw new Error('La zona UTM debe ser un número del 1 al 60.');
+    var r = tm(lat, lon, { lat0: 0, lon0: meridianoCentral(zona), k0: K0, fe: FALSO_ESTE, fn: lat < 0 ? FALSO_NORTE_SUR : 0, elipsoide: opciones.elipsoide });
+    return {
+      este: r.este,
+      norte: r.norte,
+      zona: zona,
+      hemisferio: lat < 0 ? 'S' : 'N',
+      factorEscala: r.factorEscala,
+      convergencia: r.convergencia,
+      fueraDeZona: Math.abs(r.dLon) > 3 + 1e-9
+    };
+  }
+
+  /**
+   * @param {number} este  @param {number} norte  @param {number} zona  @param {'N'|'S'} hemisferio
+   * @returns {{lat, lon, factorEscala, convergencia}}
+   */
+  function utmAGeograficas(este, norte, zona, hemisferio, opciones) {
+    opciones = opciones || {};
+    if (!Number.isFinite(este)) throw new Error('Revisa el Este (X).');
+    if (!Number.isFinite(norte)) throw new Error('Revisa el Norte (Y).');
+    if (!(zona >= 1 && zona <= 60 && Math.floor(zona) === zona)) throw new Error('La zona UTM debe ser un número del 1 al 60.');
+    hemisferio = String(hemisferio || 'N').toUpperCase();
+    if (hemisferio !== 'N' && hemisferio !== 'S') throw new Error('El hemisferio debe ser Norte (N) o Sur (S).');
+    return tmInversa(este, norte, { lat0: 0, lon0: meridianoCentral(zona), k0: K0, fe: FALSO_ESTE, fn: hemisferio === 'S' ? FALSO_NORTE_SUR : 0, elipsoide: opciones.elipsoide });
   }
 
   /* ---------- lectura de latitud y longitud escritas a mano ---------- */
@@ -223,6 +267,9 @@
 
   return {
     ELIPSOIDES: ELIPSOIDES,
+    elipsoide: elipsoide,
+    tm: tm,
+    tmInversa: tmInversa,
     zonaDeLongitud: zonaDeLongitud,
     meridianoCentral: meridianoCentral,
     geograficasAUtm: geograficasAUtm,

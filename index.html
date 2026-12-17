@@ -20,7 +20,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="TopoPuntos: croquis de un deslinde y el lema de la app">
 <meta name="twitter:image" content="https://zavalatopografia.github.io/topopuntos/img/compartir.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"TopoPuntos","url":"https://zavalatopografia.github.io/topopuntos/","image":"https://zavalatopografia.github.io/topopuntos/img/compartir.png","description":"App gratuita de topografía: baja los puntos de la estación total a Excel, AutoCAD, Civil 3D y KML, con croquis, cálculos COGO y cuadro de construcción. Funciona sin internet.","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android, navegador web","softwareVersion":"1.2.1","inLanguage":"es","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"Zavala Topografía","url":"https://zavalatopografia.com.mx"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"TopoPuntos","url":"https://zavalatopografia.github.io/topopuntos/","image":"https://zavalatopografia.github.io/topopuntos/img/compartir.png","description":"App gratuita de topografía: baja los puntos de la estación total a Excel, AutoCAD, Civil 3D y KML, con croquis, cálculos COGO y cuadro de construcción. Funciona sin internet.","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android, navegador web","softwareVersion":"1.3.0","inLanguage":"es","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"Zavala Topografía","url":"https://zavalatopografia.com.mx"}}</script>
 <meta name="theme-color" content="#0E2747">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -1412,6 +1412,7 @@ if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.s
 <script src="js/cogo/cuadro.js"></script>
 <script src="js/cogo/plano.js"></script>
 <script src="js/cogo/utm.js"></script>
+<script src="js/cogo/proyecciones.js"></script>
 <script src="js/cogo/nmea.js"></script>
 <script src="js/cogo/curvas.js"></script>
 <script src="js/cogo/division.js"></script>
@@ -1431,9 +1432,11 @@ if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.s
 <script src="js/lectores/landxml.js"></script>
 <script src="js/lectores/estaciones.js"></script>
 <script src="js/datos/zonas-utm.js"></script>
+<script src="js/datos/proyecciones.js"></script>
 <script src="js/datos/novedades.js"></script>
 <script src="js/lib/pdf.js"></script>
 <script src="js/lib/xlsx.js"></script>
+<script src="js/lib/shp.js"></script>
 <script src="js/lib/ntrip.js"></script>
 <script src="js/ui/lineas.js"></script>
 <script src="js/ui/internet.js"></script>
@@ -1462,6 +1465,7 @@ if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.s
 <script src="js/ui/calc-rumbo.js"></script>
 <script src="js/ui/calc-gms.js"></script>
 <script src="js/ui/calc-utm.js"></script>
+<script src="js/ui/calc-proyeccion.js"></script>
 <script src="js/ui/calc-transformacion.js"></script>
 <script src="js/ui/tutorial.js"></script>
 <script src="js/ui/movil.js"></script>

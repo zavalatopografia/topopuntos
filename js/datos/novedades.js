@@ -22,6 +22,18 @@
 
   var LISTA = [
     {
+      version: '1.3.0', fecha: '2026-12-17', titulo: 'Subir puntos a la estación, mapas y otras proyecciones',
+      cambios: [
+        'Exportar → Leica GSI-16 y Sokkia SDR33: pasa los puntos a la estación para replantearlos, sin Leica Infinity ni Sokkia Link. Nombres y códigos se ajustan a lo que acepta el equipo.',
+        'Exportar → CSV para la estación: para cargar los puntos en Topcon, Nikon, South y otras (Punto, Norte, Este, Elevación, Código).',
+        'Exportar → GPX: los puntos como waypoints para llegar a mojoneras y vértices con un GPS de mano o el teléfono.',
+        'Exportar → Shapefile: para QGIS, ArcGIS y catastro, con capas de puntos, líneas y polígonos (con superficie y perímetro). Si eliges el marco de referencia, va también el .prj y el programa ya sabe dónde está.',
+        'Exportar → GeoJSON: para QGIS y mapas web, en latitud y longitud.',
+        'Cálculos → Otras proyecciones: Transversa de Mercator y Lambert con los parámetros del plano, o una de la lista (INEGI, Lambert-93, Origen Nacional de Colombia, fajas de Argentina, CRTM05 y más). Pasa un punto o toda la libreta entre UTM y esa proyección.',
+        'Convertir archivos también da estos formatos.'
+      ]
+    },
+    {
       version: '1.2.1', fecha: '2026-12-08', titulo: 'Arreglo de las curvas de nivel',
       cambios: [
         'Las curvas de nivel del encabezado ya se ven en el programa de escritorio, en Android y al abrir la app desde un archivo. Antes solo se veían en la página.'
