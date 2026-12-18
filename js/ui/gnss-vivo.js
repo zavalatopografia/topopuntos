@@ -21,7 +21,7 @@
 
   function guardarConf() { try { localStorage.setItem(CLAVE, JSON.stringify(conf)); } catch (e) { /* sin espacio */ } }
   function aviso(m) { if (window.Bajada) window.Bajada.aviso(m); }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function f3(v) { return Number.isFinite(v) ? v.toFixed(3) : '—'; }
   function num(t) { var v = parseFloat(String(t || '').replace(',', '.')); return Number.isFinite(v) ? v : 0; }
 
@@ -69,8 +69,7 @@
           '<option value="2">DGPS o mejor</option><option value="1">Cualquier posición</option></select></label>' +
         '<label>Altura del bastón (m)<input id="gnssBaston" inputmode="decimal" placeholder="0.000"></label>' +
         '<label>Elevación<select id="gnssElev"><option value="msl">Nivel del mar (receptor)</option><option value="elipsoidal">Elipsoidal</option></select></label>' +
-      '</div><p class="hint" id="gnssZonaNota" style="margin-top:6px">Las coordenadas salen en UTM con la zona que elijas (número y hemisferio, N o S). ' +
-        'La altura del bastón se resta de la elevación; si el receptor ya la resta, déjala en 0.</p></details>' +
+      '</div><p class="hint" id="gnssZonaNota" style="margin-top:6px">' + NOTA_ZONA + '</p></details>' +
       '<details style="margin-top:8px" id="ntripCaja"><summary>Correcciones NTRIP (necesita internet)</summary><div class="setup" style="margin-top:6px">' +
         '<label>Caster<input id="ntripHost" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ej. rtk2go.com"></label>' +
         '<label>Puerto<input id="ntripPuerto" inputmode="numeric" placeholder="2101"></label>' +
@@ -78,7 +77,8 @@
         '<label>Contraseña<input id="ntripClave" type="password" autocomplete="off"></label>' +
         '<label>Punto de montaje<input id="ntripMontaje" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Búscalo en la lista"></label>' +
         '<label>Versión<select id="ntripVersion"><option value="1">NTRIP 1.0</option><option value="2">NTRIP 2.0</option></select></label>' +
-      '</div><label class="inline" style="margin-top:6px"><input type="checkbox" id="ntripRecordar"> Recordar la contraseña en este equipo</label>' +
+      '</div><label class="inline" style="margin-top:6px"><input type="checkbox" id="ntripTls"> Conexión segura (TLS)</label>' +
+      '<label class="inline" style="margin-top:6px"><input type="checkbox" id="ntripRecordar"> Recordar la contraseña en este equipo</label>' +
       '<div class="actions"><button type="button" id="ntripBuscar" data-internet>Buscar puntos de montaje</button>' +
         '<button type="button" class="primary" id="ntripConectar" data-internet>Conectar</button>' +
         '<button type="button" id="ntripDesconectar" hidden>Desconectar</button></div>' +
@@ -98,10 +98,13 @@
   }
 
   /* ---------- correcciones NTRIP ---------- */
+  var NOTA_ZONA = 'Zona con hemisferio (14N, 19S). Si el receptor ya resta el bastón, déjalo en 0.';
   var CLAVE_NTRIP = 'bajada-ntrip';
   var nt = { host: '', puerto: '2101', usuario: '', clave: '', montaje: '', version: '1', recordar: false };
   try { Object.assign(nt, JSON.parse(localStorage.getItem(CLAVE_NTRIP) || '{}')); } catch (e) { /* nada */ }
-  var ntrip = { modo: null, conectado: false, bytes: 0, cuando: 0, lista: null };
+  // quiere: la persona tocó Conectar y no Desconectar; si se corta (señal, Bluetooth), se reconecta solo
+  var ntrip = { modo: null, conectado: false, bytes: 0, cuando: 0, lista: null, quiere: false, intentos: 0, espera: 0 };
+  var PAUSAS_NTRIP = [5, 10, 20, 30];
 
   function guardarNtrip() {
     var copia = Object.assign({}, nt);
@@ -123,22 +126,34 @@
       $(par[0]).value = nt[par[1]] || '';
       $(par[0]).addEventListener(par[0] === 'ntripVersion' ? 'change' : 'input', function () { nt[par[1]] = this.value.trim(); guardarNtrip(); });
     });
+    $('ntripTls').checked = !!nt.tls;
+    $('ntripTls').addEventListener('change', function () { nt.tls = this.checked; guardarNtrip(); });
     $('ntripRecordar').checked = !!nt.recordar;
     $('ntripRecordar').addEventListener('change', function () { nt.recordar = this.checked; guardarNtrip(); });
     $('ntripBuscar').addEventListener('click', function () { pedirNtrip('tabla'); });
-    $('ntripConectar').addEventListener('click', function () { pedirNtrip('conectar'); });
+    $('ntripConectar').addEventListener('click', function () { ntrip.quiere = true; ntrip.intentos = 0; pedirNtrip('conectar'); });
     $('ntripDesconectar').addEventListener('click', function () {
+      ntrip.quiere = false; clearTimeout(ntrip.espera);
       if (window.Estacion && window.Estacion.ntripDesconectar) window.Estacion.ntripDesconectar();
+    });
+    // al desconectar el Bluetooth a mano (index.html), Android corta también el NTRIP: que no se reconecte solo después
+    var off = document.getElementById('btOff');
+    if (off) off.addEventListener('click', function () {
+      if (!ntrip.quiere) return;
+      ntrip.quiere = false; ntrip.conectado = false; clearTimeout(ntrip.espera);
+      $('ntripDesconectar').hidden = true; $('ntripConectar').hidden = false; estadoNtrip('Desconectado del caster.');
     });
     if (!window.Estacion || !window.Estacion.ntripConectar) estadoNtrip('Las correcciones NTRIP se reciben en la app de Android, con el receptor conectado por Bluetooth.');
   }
   function pedirNtrip(modo) {
+    if (modo === 'tabla') ntrip.quiere = false;
     if (!window.Estacion || !window.Estacion.ntripConectar) { aviso('Las correcciones NTRIP se reciben en la app de Android: el navegador no puede conectarse al caster.'); return; }
     if (modo === 'conectar' && !nt.montaje) { aviso('Escribe el punto de montaje o búscalo en la lista.'); return; }
     var pet;
     try { pet = window.NTRIP.peticion(datosNtrip(modo === 'tabla' ? '' : nt.montaje)); } catch (e) { aviso(e.message); return; }
     ntrip.modo = modo; ntrip.bytes = 0; ntrip.cuando = 0;
     var puerto = nt.puerto ? +nt.puerto : 2101;
+    if (window.Estacion.ntripSeguro) window.Estacion.ntripSeguro(!!nt.tls);
     if (modo === 'tabla') window.Estacion.ntripTabla(nt.host, puerto, pet);
     else window.Estacion.ntripConectar(nt.host, puerto, pet);
   }
@@ -163,6 +178,29 @@
       });
     });
   }
+  /** Se cortó (señal, caster, Bluetooth): vuelve a conectar a los 5, 10, 20 y luego cada 30 s, hasta que toquen Desconectar. */
+  function reintentarNtrip(texto, ya) {
+    clearTimeout(ntrip.espera);
+    if (!ntrip.quiere) return;
+    var s = ya ? 0 : PAUSAS_NTRIP[Math.min(ntrip.intentos++, PAUSAS_NTRIP.length - 1)];
+    if (texto) estadoNtrip(texto + (s ? ' Se reconecta en ' + s + ' s.' : ''), true);
+    var bc = document.getElementById('ntripConectar'), bd = document.getElementById('ntripDesconectar');
+    if (bc && bd) { bc.hidden = true; bd.hidden = false; }
+    ntrip.espera = setTimeout(function () { if (ntrip.quiere) pedirNtrip('conectar'); }, s * 1000);
+  }
+  document.addEventListener('bajada:bt', function (e) {
+    if (e.detail === 'connected' && ntrip.quiere && !ntrip.conectado) reintentarNtrip('', true);
+    else if (e.detail === 'disconnected' && ntrip.quiere) { ntrip.conectado = false; clearTimeout(ntrip.espera); estadoNtrip('Se cortó el Bluetooth: las correcciones vuelven cuando se reconecte.', true); }
+  });
+  document.addEventListener('bajada:internet', function (e) {
+    if (!ntrip.quiere) return;
+    if (e.detail && !ntrip.conectado) reintentarNtrip('', true);
+    else if (!e.detail) { clearTimeout(ntrip.espera); estadoNtrip('Sin internet: las correcciones vuelven solas cuando regrese.', true); }
+  });
+  // conectado pero sin correcciones por más de un minuto (datos del celular colgados): se vuelve a conectar
+  setInterval(function () {
+    if (ntrip.quiere && ntrip.conectado && ntrip.cuando && Date.now() - ntrip.cuando > 60000) { ntrip.conectado = false; reintentarNtrip('No llegan correcciones.'); }
+  }, 15000);
   /** Lo que avisa Android (NtripLink.kt): conectando, respuesta, datos, tabla, cerrado, error. */
   function onNtrip(estado, texto) {
     armar();
@@ -172,8 +210,8 @@
     else if (estado === 'respuesta') {
       var r = window.NTRIP.leerRespuesta(texto);
       if (ntrip.modo === 'tabla') { if (r.tipo === 'sinPermiso' || r.tipo === 'error' || r.tipo === 'noExiste') estadoNtrip(r.mensaje, true); }
-      else if (r.tipo === 'datos') { conectado(true); estadoNtrip(r.mensaje); }
-      else { conectado(false); estadoNtrip(r.mensaje, true); }
+      else if (r.tipo === 'datos') { conectado(true); ntrip.intentos = 0; ntrip.cuando = Date.now(); estadoNtrip(r.mensaje); }
+      else { ntrip.quiere = false; conectado(false); estadoNtrip(r.mensaje, true); }   // usuario, contraseña o montaje: no se reintenta
     }
     else if (estado === 'tabla') {
       var l = window.NTRIP.leerTabla(texto);
@@ -183,8 +221,8 @@
       ntrip.bytes = +texto || 0; ntrip.cuando = Date.now();
       estadoNtrip('Conectado a ' + nt.montaje + ' · ' + kb(ntrip.bytes) + ' de correcciones recibidas.');
     }
-    else if (estado === 'cerrado') { conectado(false); estadoNtrip(texto || 'Desconectado del caster.'); }
-    else if (estado === 'error') { conectado(false); estadoNtrip(texto, true); }
+    else if (estado === 'cerrado') { conectado(false); if (ntrip.quiere && ntrip.modo === 'conectar') reintentarNtrip(texto || 'El caster cerró la conexión.'); else estadoNtrip(texto || 'Desconectado del caster.'); }
+    else if (estado === 'error') { conectado(false); if (ntrip.quiere && ntrip.modo === 'conectar') reintentarNtrip(texto); else estadoNtrip(texto, true); }
   }
   window.onNtrip = onNtrip;
 
@@ -193,6 +231,7 @@
     var est = document.getElementById('gnssEstado'), pos = document.getElementById('gnssPos'), nota = document.getElementById('gnssZonaNota');
     var g = ultima, z = zonaElegida(), zt = UTM.leerZona(conf.zona);
     if (conf.zona && !z) nota.textContent = zt && zt.banda ? 'La letra ' + zt.banda + ' es una banda MGRS, no el hemisferio: escribe la zona con N o S (por ejemplo ' + zt.zona + 'N).' : 'Escribe la zona como número y hemisferio, por ejemplo 14N o 19S.';
+    else nota.textContent = NOTA_ZONA;   // ya corregida: regresa la nota de siempre
     if (!g) { est.textContent = 'Esperando posición…'; pos.textContent = ''; return; }
     var partes = ['<b>' + esc(g.nombreCalidad) + '</b>'];
     if (g.satelites != null) partes.push(g.satelites + ' sat');

@@ -38,11 +38,13 @@
    *   2. lo que sobre, por cercanía (a menos de 3 alturas de texto), empezando por las parejas más cercanas,
    *      sin dar dos textos a un punto ni un texto a dos puntos.
    */
-  function asignarTextos(textos, puntos, campo) {
+  // radio: hasta cuántas alturas de letra del punto se busca su texto (la cota va debajo del número y la descripción)
+  function asignarTextos(textos, puntos, campo, radio) {
+    var R = radio || 3;
     if (!textos.length || !puntos.length) return;
     // rejilla para buscar puntos cerca de un lugar sin recorrerlos todos
     var hMax = 0; textos.forEach(function (t) { if (t.h > hMax) hMax = t.h; });
-    var celda = Math.max(3 * hMax, 1e-6), rejilla = {};
+    var celda = Math.max(R * hMax, 1e-6), rejilla = {};
     function llave(i, j) { return i + ',' + j; }
     puntos.forEach(function (p, k) {
       var c = llave(Math.floor(p.e / celda), Math.floor(p.n / celda));
@@ -62,7 +64,7 @@
     // 1. desplazamiento común: se prueba el de cada texto con su punto más cercano (hasta 200 textos)
     var paso = Math.max(1, Math.floor(textos.length / 200)), mejor = null, votosMejor = 0;
     for (var a = 0; a < textos.length; a += paso) {
-      var t = textos[a], cand = cerca(t.e, t.n, 3 * t.h);
+      var t = textos[a], cand = cerca(t.e, t.n, R * t.h);
       if (!cand.length) continue;
       cand.sort(function (x, y) { return Math.hypot(puntos[x].e - t.e, puntos[x].n - t.n) - Math.hypot(puntos[y].e - t.e, puntos[y].n - t.n); });
       var de = t.e - puntos[cand[0]].e, dn = t.n - puntos[cand[0]].n, tol = Math.max(0.05 * t.h, 1e-4), votos = 0;
@@ -81,7 +83,7 @@
     var parejas = [];
     textos.forEach(function (u, it) {
       if (!libreT[it]) return;
-      cerca(u.e, u.n, 3 * u.h).forEach(function (k) { if (libreP[k]) parejas.push({ it: it, k: k, d: Math.hypot(puntos[k].e - u.e, puntos[k].n - u.n) }); });
+      cerca(u.e, u.n, R * u.h).forEach(function (k) { if (libreP[k]) parejas.push({ it: it, k: k, d: Math.hypot(puntos[k].e - u.e, puntos[k].n - u.n) }); });
     });
     parejas.sort(function (x, y) { return x.d - y.d; });
     parejas.forEach(function (q) { if (libreT[q.it] && libreP[q.k]) dar(q.it, q.k); });
@@ -99,6 +101,12 @@
     return false;
   }
   function num(v) { var t = String(v).trim(); return /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(t) ? parseFloat(t) : NaN; }
+  /** La cota escrita en un texto: "523.416", "Z=523.416", "EL. 523,416" o "523.42 m". */
+  function textoCota(t) {
+    var m = String(t).replace(/\s+/g, '').match(/[-+]?\d+(?:[.,]\d+)?/);
+    return m ? m[0].replace(',', '.') : '';
+  }
+  function cota(t) { var c = textoCota(t); return c ? parseFloat(c) : NaN; }
   function limpiarTexto(t) {
     // \U+XXXX (acentos y ñ en DXF R12) y %%d/%%c/%%p (°, Ø, ±), como los escribe AutoCAD
     return String(t).replace(/\\U\+([0-9A-Fa-f]{4})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); })
@@ -263,6 +271,11 @@
     var tNum = textos.filter(function (t) { return CAPA_NUM.test(t.capa) && !CAPA_DESC.test(t.capa) && !CAPA_ELEV.test(t.capa); });
     asignarTextos(tNum, sueltos, 'nombre');
     asignarTextos(tDesc, sueltos, 'desc');
+    // textos de cota (capas ELEV, COTA): un POINT con Z = 0 (dibujo aplanado) toma la elevación de su texto; y si el dibujo
+    // le pone cota a sus puntos, el que no la tiene se queda sin elevación, no en 0 (así sale de Exportar → DXF)
+    var tElev = textos.filter(function (t) { return CAPA_ELEV.test(t.capa); });
+    asignarTextos(tElev, sueltos, 'cotaTxt', 4);
+    var conCota = sueltos.some(function (p) { return p.cotaTxt != null && Number.isFinite(cota(p.cotaTxt)); });
 
     // números para los que no tienen
     var usados = {}, k = 1;
@@ -271,10 +284,13 @@
       var nombre = p.nombre;
       if (nombre == null || nombre === '') { while (usados[String(k)]) k++; nombre = String(k); usados[nombre] = true; }
       var z = p.z;
+      var zTxt = null;
       if ((z == null || z === 0) && p.elevAtrib != null && Number.isFinite(num(p.elevAtrib))) z = num(p.elevAtrib) * escala;
+      else if ((z == null || z === 0) && p.cotaTxt != null && Number.isFinite(cota(p.cotaTxt))) { z = cota(p.cotaTxt) * escala; zTxt = textoCota(p.cotaTxt); }
+      else if (z === 0 && conCota && p.origen === 'POINT') { z = null; zTxt = ''; }
       var d = p.desc != null ? p.desc : (p.origen === 'INSERT' && p.bloque ? p.bloque : p.capa);
       var punto = { p: nombre, n: p.n, e: p.e, z: z, d: d || '' };
-      if (p.txt) punto.txt = p.txt;
+      if (p.txt) { punto.txt = p.txt; if (zTxt != null) punto.txt.z = escala === 1 ? zTxt : ''; }
       if (p.dib) punto.dib = true;   // vértice de una línea del dibujo
       return punto;
     });

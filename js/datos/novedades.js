@@ -22,6 +22,18 @@
 
   var LISTA = [
     {
+      version: '1.4.0', fecha: '2026-12-18', titulo: 'Abre Excel y Google Earth, y se reconecta sola',
+      cambios: [
+        'Abrir archivo lee también Excel (.xlsx), Google Earth (KML y KMZ), GPX, GeoJSON y .zip. Lo que viene en latitud y longitud pasa a UTM; la zona se cambia junto al nombre del archivo.',
+        'Si se corta el Bluetooth con la estación o el GNSS, se reconecta sola.',
+        'NTRIP: las correcciones vuelven solas si se cae el internet o el caster. Se agregó la conexión segura (TLS).',
+        'DXF: se toma la elevación escrita como texto junto al punto, y un punto sin elevación ya no sale con 0.',
+        'Lo que exporta la app se vuelve a abrir igual en todos los formatos.',
+        'Textos más cortos en toda la app y en el tutorial.',
+        'Libretas grandes más rápidas y arreglos de seguridad.'
+      ]
+    },
+    {
       version: '1.3.0', fecha: '2026-12-17', titulo: 'Subir puntos a la estación, mapas y otras proyecciones',
       cambios: [
         'Exportar → Leica GSI-16 y Sokkia SDR33: pasa los puntos a la estación para replantearlos, sin Leica Infinity ni Sokkia Link. Nombres y códigos se ajustan a lo que acepta el equipo.',

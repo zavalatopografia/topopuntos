@@ -13,7 +13,7 @@
   var conf = { activo: false, inicio: 'B', fin: 'E', cierre: 'C', sinUnir: [] };
   try { Object.assign(conf, JSON.parse(localStorage.getItem(CLAVE) || '{}')); } catch (e) { /* nada */ }
   function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(conf)); } catch (e) { /* sin espacio */ } }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function puntos() { return (window.Bajada && window.Bajada.puntos()) || []; }
   // los vértices que vienen de un dibujo (DXF) ya traen sus propias líneas: no se unen por código
   function calcular(pts) { return K.lineasPorCodigo(pts.map(function (p) { return p.dib ? { p: p.p, n: p.n, e: p.e, z: p.z, d: '' } : p; }), conf); }

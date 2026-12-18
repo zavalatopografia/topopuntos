@@ -18,7 +18,7 @@
     return Math.abs(v) < 1e12 ? v : NaN;
   }
   function f3(v) { return Number.isFinite(v) ? v.toFixed(3) : '—'; }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function puntos() { return (B().puntos && B().puntos()) || []; }
   function copiar(txt) { if (B().copiar) B().copiar(txt, 'Resultado copiado'); }
   function aviso(txt) { if (B().aviso) B().aviso(txt); }

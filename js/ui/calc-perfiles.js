@@ -17,8 +17,7 @@
     id: 'perfiles',
     titulo: 'Perfil y secciones',
     html:
-      U.nota('Saca el perfil del terreno a lo largo de un eje y las secciones transversales sobre la superficie (TIN). Con la rasante y la sección tipo ' +
-        'calcula las áreas de corte y terraplén, los volúmenes y la curva masa, y lo dibuja todo en DXF. Si abriste un LandXML con eje (de Civil 3D, por ejemplo), puedes usar ese eje, su rasante y su superficie.') +
+      U.nota('Perfil y secciones sobre la superficie a lo largo de un eje. Con rasante y sección tipo: corte, terraplén, volúmenes y curva masa, en DXF.') +
       '<div class="calc-pts">' +
         '<fieldset><legend>Eje y terreno</legend><div class="setup">' +
           '<label class="wide pf-de-archivo">Eje<select id="pfEjeDe"></select></label>' +
@@ -45,8 +44,7 @@
           '</div>' +
           '<div class="setup wide" style="margin-top:8px"><label>Capas del pavimento, si lleva: una por renglón, de arriba hacia abajo (nombre y espesor en m)' +
             '<textarea id="pfCapas" rows="2" placeholder="Carpeta  0.05&#10;Base  0.20&#10;Subbase  0.25"></textarea></label></div>' +
-          '<p class="datos-leidos" style="margin-top:8px">Bombeo negativo: la corona baja del eje hacia la orilla. Taludes como horizontal por 1 vertical (1.5 = 1.5:1). ' +
-            'La cuneta va solo del lado en corte. La rasante es la superficie terminada; con capas, el corte y el terraplén se miden hasta la subrasante. Sin rasante solo se saca el terreno.</p>' +
+          '<p class="datos-leidos" style="margin-top:8px">Bombeo negativo: baja hacia la orilla. Talud 1.5 = 1.5:1. La cuneta va del lado en corte; con capas, se mide hasta la subrasante.</p>' +
         '</fieldset>' +
       '</div>' +
       '<div id="pfRes" aria-live="polite"></div>',

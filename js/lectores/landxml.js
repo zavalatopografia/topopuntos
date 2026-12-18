@@ -37,6 +37,7 @@
     });
   }
   /** Árbol del XML: {n: nombre sin prefijo, a: atributos, h: hijos, t: texto}. */
+  var PROFUNDIDAD = 200;
   function arbol(xml) {
     var re = /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[^\s=>\/]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
     var raizX = { n: '#', a: {}, h: [], t: '' }, pila = [raizX], m;
@@ -54,6 +55,8 @@
       while ((x = ra.exec(m[4]))) nodo.a[x[1].replace(/^.*:/, '')] = entidades(x[2] != null ? x[2] : x[3]);
       actual.h.push(nodo);
       if (!m[5]) pila.push(nodo);
+      // un LandXML de verdad no pasa de unos 10 niveles; miles (archivo dañado o hecho para trabar la app) no se leen
+      if (pila.length > PROFUNDIDAD) throw new Error('El archivo no parece LandXML: trae etiquetas metidas una dentro de otra más de ' + PROFUNDIDAD + ' veces.');
     }
     return raizX;
   }

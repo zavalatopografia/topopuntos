@@ -25,9 +25,7 @@
     id: 'estacion',
     titulo: 'Estación libre',
     html:
-      U.nota('Pon el aparato donde te convenga, visa 2 o más puntos conocidos de la libreta y la app calcula dónde quedó la estación y cómo está orientado el círculo horizontal ' +
-        '(lo que las estaciones llaman <b>estación libre</b> o <b>intersección inversa</b>). Con solo ángulos se necesitan 3 puntos; con distancias, 2. ' +
-        'Se ajusta por mínimos cuadrados y te da el residuo de cada punto.') +
+      U.nota('Pon el aparato donde convenga y visa puntos conocidos: 3 con solo ángulos o 2 con distancias. Da la estación, su orientación y el residuo de cada punto.') +
       '<div class="calc-pts">' +
         '<fieldset><legend>Estación</legend><div class="setup">' +
           '<label>Número del punto de la estación<input id="elNombre" autocomplete="off" placeholder="Ej. 100"></label>' +

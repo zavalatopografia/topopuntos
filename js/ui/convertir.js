@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function B() { return window.Bajada || {}; }
   var CLAVE = 'bajada-convertir';   // formato, zona y orden elegidos la última vez (preferencia de la app, no del trabajo)
 
@@ -66,10 +66,9 @@
     fondo.className = 'conv-fondo';
     fondo.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-labelledby="convTit">' +
       '<h2 id="convTit">Convertir archivos</h2>' +
-      '<p class="hint">Pasa archivos de un formato a otro sin abrirlos: los números quedan tal como vienen (con todos sus decimales y en su misma unidad). ' +
-        'Tu libreta, tus trabajos y lo de Cálculos no cambian.</p>' +
+      '<p class="hint">De un formato a otro, con todos sus decimales. Tu libreta no cambia.</p>' +
       '<div class="conv-soltar" id="convSoltar"><label class="btn primary">Elegir archivos<input type="file" id="convArchivos" multiple hidden></label>' +
-        '<div style="margin-top:6px">o suéltalos aquí. Lee los mismos que "Abrir archivo": CSV/TXT, GSI, SDR, RW5, RAW, JobXML, LandXML, DXF…</div></div>' +
+        '<div style="margin-top:6px">o suéltalos aquí (los mismos que "Abrir archivo").</div></div>' +
       '<div class="conv-datos">' +
         '<label>Pasar a<select id="convFmt">' + opcionesFormato() + '</select></label>' +
         '<label id="convZonaL" hidden>Zona UTM<input id="convZona" class="conv-zona" placeholder="15N" autocomplete="off" spellcheck="false"></label>' +

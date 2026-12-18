@@ -17,9 +17,7 @@
     id: 'superficie',
     titulo: 'Superficie',
     html:
-      U.nota('Arma la superficie del terreno (red de triángulos o TIN, como en Civil 3D) con los puntos de la libreta que tienen elevación, ' +
-        'traza las <b>curvas de nivel</b> y calcula <b>volúmenes</b> de corte y relleno. Las curvas se guardan en DXF para AutoCAD o Civil 3D. ' +
-        'Si abriste un LandXML con superficie (de Civil 3D, por ejemplo), también puedes usar esa, con sus mismos triángulos.') +
+      U.nota('Superficie (TIN) con los puntos que tienen elevación: curvas de nivel en DXF y volúmenes de corte y relleno. También usa la de un LandXML.') +
       '<div class="calc-pts">' +
         '<fieldset><legend>Superficie</legend>' +
           '<div class="setup wide sup-de-archivo"><label>Superficie<select id="supFuente"></select></label></div>' +
@@ -32,7 +30,7 @@
             'así las curvas quiebran donde quiebra el terreno. Se toman de las líneas por código, igual que en el croquis y el DXF; ' +
             'los de inicio, fin y cierre se ajustan en "Líneas por código", junto al croquis. Desmarca los códigos que no son quiebre (por ejemplo, los de terreno natural).</p>' +
           '<div id="supCodigos" class="sup-lib" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px"></div>' +
-          '<p class="datos-leidos sup-lib" style="margin-top:8px">El largo máximo quita los triángulos largos que se forman en las orillas entre puntos lejanos (igual que en Civil 3D).</p>' +
+          '<p class="datos-leidos sup-lib" style="margin-top:8px">El largo máximo quita los triángulos largos de las orillas (como en Civil 3D).</p>' +
           '<div id="supLeido"></div></fieldset>' +
         '<fieldset><legend>Curvas de nivel</legend><div class="setup">' +
           '<label>Intervalo (m)<input id="supInt" inputmode="decimal" placeholder="1"></label>' +
@@ -230,7 +228,7 @@
           principales = U.celda('Área en planta', m2(ar.planta) + ' m²', 'big') + U.celda('Desnivel', f3(zmax - zmin) + ' m', 'big') + U.celda('Curvas de nivel', String(curvas.length), 'big');
         }
         caja.innerHTML = U.resultado({
-          titulo: 'Resultado · ' + (sup.nombre ? 'superficie «' + esc(sup.nombre) + '»' : 'superficie') + ' con ' + sup.pts.length + ' puntos' + (vol ? ' · volumen ' + volTxt : ''),
+          titulo: 'Resultado · ' + (sup.nombre ? 'superficie «' + esc(sup.nombre) + '»' : 'superficie') + ' con ' + sup.pts.length + ' puntos' + (vol ? ' · volumen ' + esc(volTxt) : ''),   // volTxt lleva nombres del archivo: texto, no HTML
           boton: '<span class="actions"><button type="button" id="supCopiar">Copiar resultados</button><button type="button" id="supDxf">Guardar DXF de curvas (.zip)</button></span>',
           nota: avisos.join(' '),
           principales: principales,

@@ -19,10 +19,10 @@
 (function (raiz, fabrica) {
   var enNode = typeof module === 'object' && module.exports;
   var modulo = fabrica(enNode ? require('./dxf.js') : raiz.LECTORES_DXF, enNode ? require('./campo.js') : raiz.LECTORES_CAMPO,
-    enNode ? require('./landxml.js') : raiz.LECTORES_LANDXML);
+    enNode ? require('./landxml.js') : raiz.LECTORES_LANDXML, enNode ? require('./geograficas.js') : raiz.LECTORES_GEO);
   if (enNode) module.exports = modulo;
   else raiz.LECTORES = modulo;
-})(typeof self !== 'undefined' ? self : this, function (dxf, campo, landxml) {
+})(typeof self !== 'undefined' ? self : this, function (dxf, campo, landxml, geo) {
   'use strict';
 
   function numero(s) {
@@ -152,6 +152,9 @@
     // LandXML (Civil 3D, Carlson, TBC…): puntos, superficies, ejes, rasantes y predios — js/lectores/landxml.js
     var deLandXml = landxml && landxml.leer(t);
     if (deLandXml) return deLandXml;
+    // latitud y longitud: KML (Google Earth), GPX y GeoJSON — js/lectores/geograficas.js
+    var deGeo = geo && geo.leer(t);
+    if (deGeo) return deGeo;
     if (esJobXml(t)) return conNota(jobxml(t));
     var deCampo = campo && campo.leer(t);
     if (deCampo) return deCampo;

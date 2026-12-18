@@ -41,6 +41,7 @@ function abrirPrograma() {
   let exe, args = [];
   if (APP) exe = APP;
   else { exe = require('electron'); args = [__dirname]; }
+  args.push('--prueba-automatica');   // sin esto, main.js no abre la puerta de pruebas (V8)
   if (process.platform === 'linux' && process.env.BAJADA_SIN_SANDBOX) args.push('--no-sandbox');
   console.log('Abriendo ' + exe + (args.length ? ' ' + args.join(' ') : ''));
   const hijo = spawn(exe, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });

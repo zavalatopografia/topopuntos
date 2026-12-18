@@ -29,7 +29,7 @@
           '<datalist id="utmPaises">' + Z.listaPaises().map(function (p) { return '<option value="' + esc(p) + '">'; }).join('') + '</datalist></div>' +
       '</div>' +
       '<div id="utmPaisRes"></div>' +
-      U.nota('GRS80 es el elipsoide de los marcos oficiales de casi toda América y Europa; WGS84, el del GPS. Entre ellos hay menos de 1 mm. Cambiar de elipsoide no cambia de datum (NAD27 o datums locales antiguos necesitan otra transformación).') +
+      U.nota('GRS80 (marcos oficiales) y WGS84 (GPS) difieren menos de 1 mm. Cambiar de elipsoide no cambia de datum.') +
       '<div class="calc-pts">' +
         '<div><fieldset><legend>Geográficas → UTM</legend><div class="setup">' +
           '<label>Latitud<input id="geoLat" autocomplete="off" placeholder="19 02 38 N  ·  -33.45"></label>' +
@@ -84,7 +84,7 @@
         var caja = $('#geoRes'), leido = $('#geoLeido');
         caja.innerHTML = ''; leido.innerHTML = '';
         var tLat = $('#geoLat').value, tLon = $('#geoLon').value;
-        if (!tLat.trim() || !tLon.trim()) { leido.innerHTML = U.nota('Escribe la latitud y la longitud: en grados, minutos y segundos con su letra (N/S, E/W), o en grados decimales con signo como en el GPS.'); return; }
+        if (!tLat.trim() || !tLon.trim()) { leido.innerHTML = U.nota('Latitud y longitud en GMS con letra (N/S, E/W) o en decimales con signo, como el GPS.'); return; }
         var la = T.leerLatitud(tLat), lo = T.leerLongitud(tLon);
         var errores = [];
         if (la.faltaLetra) errores.push('A la latitud le falta la letra: N (norte) o S (sur). Ejemplo: 33 27 00 S.');

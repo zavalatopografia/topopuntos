@@ -35,7 +35,7 @@
     id: 'division',
     titulo: 'División',
     html:
-      U.nota('Separa una superficie del predio con una línea paralela a un lado, o con una línea que sale de un vértice (punto obligado). Da los puntos nuevos y las dos partes.') +
+      U.nota('Separa una superficie con una línea paralela a un lado o que sale de un vértice. Da los puntos nuevos y las dos partes.') +
       '<div class="calc-pts">' +
         '<fieldset><legend>Predio</legend>' +
           '<div class="setup wide"><label>Vértices del predio<select id="dvOrigen">' +

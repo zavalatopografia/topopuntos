@@ -17,7 +17,9 @@ const PAGINA = 'https://zavalatopografia.github.io/topopuntos/';
 const DESCARGAS = 'https://github.com/' + REPO + '/releases/latest';
 
 // Pruebas automáticas (escritorio/prueba-completa.js): datos aparte, guardar sin preguntar y control remoto local.
-const PRUEBA = process.env.BAJADA_PRUEBA_SALIDAS || '';
+// Solo si lo abre la prueba (con --prueba-automatica) Y trae la variable: una variable de entorno puesta por otro
+// programa ya no basta para dejar el programa abierto a control remoto (seguridad/vulnerabilidades.md, V8).
+const PRUEBA = process.argv.includes('--prueba-automatica') ? process.env.BAJADA_PRUEBA_SALIDAS || '' : '';
 if (PRUEBA) {
   app.setPath('userData', process.env.BAJADA_PRUEBA_DATOS || path.join(PRUEBA, '_datos'));
   app.commandLine.appendSwitch('remote-debugging-port', process.env.BAJADA_PRUEBA_PUERTO || '9229');

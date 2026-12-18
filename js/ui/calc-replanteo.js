@@ -18,8 +18,7 @@
     id: 'replanteo',
     titulo: 'Replanteo',
     html:
-      U.nota('Para trazar en campo: desde una estación orientada con un punto de referencia, la app da el <b>ángulo a la derecha</b>, la <b>lectura Hz</b> y la <b>distancia</b> a cada punto. ' +
-        'Después, con los puntos que estacaste, revisa cuánto se desvió cada uno, hacia dónde moverse (acercar o alejar, izquierda o derecha, vistos desde el aparato) y el corte o relleno.') +
+      U.nota('Ángulo, Hz y distancia a cada punto desde una estación orientada. Después, revisa lo estacado: cuánto y hacia dónde mover, y el corte o relleno.') +
       '<div class="setup" style="max-width:480px;margin-bottom:10px"><label>Qué quieres hacer<select id="rpModo">' +
         '<option value="datos">Datos para replantear (trazar)</option><option value="vivo">Replantear en vivo con la estación</option>' +
         '<option value="revisar">Revisar lo replanteado</option></select></label></div>' +
@@ -32,8 +31,7 @@
           '<label>Altura del aparato (m, opcional)<input id="rpHi" inputmode="decimal" placeholder="1.500"></label>' +
           '<label>Altura del prisma (m, opcional)<input id="rpHr" inputmode="decimal" placeholder="1.600"></label>' +
         '</div><div id="rpLeido"></div>' +
-        '<p class="datos-leidos" style="margin-top:8px">Si pusiste el Hz en ceros al visar la referencia, deja "0 00 00". Si orientaste el aparato con el azimut, escribe ese azimut: ' +
-          'entonces la lectura Hz de cada punto es su azimut. Con las alturas y la elevación de la estación y de los puntos, también salen la distancia inclinada y el ángulo cenital.</p></fieldset>' +
+        '<p class="datos-leidos" style="margin-top:8px">Hz en ceros a la referencia: deja "0 00 00". Si orientaste con azimut, escríbelo. Con alturas y elevaciones salen también inclinada y cenital.</p></fieldset>' +
         '<div class="rp-ref">' + U.campoPunto('rpR', 'Punto de referencia', false) + '</div>' +
         '<fieldset class="rp-revisar"><legend>Puntos a comparar</legend><div class="setup wide">' +
           '<label>Puntos de proyecto<input id="rpProy" autocomplete="off" placeholder="1-6"></label>' +

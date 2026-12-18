@@ -29,8 +29,7 @@
     id: 'plano',
     titulo: 'Plano de entrega',
     html:
-      U.nota('Arma la hoja para entregar: el dibujo a escala con cuadrícula de coordenadas, norte y escala gráfica, el cuadro de construcción y el membrete. ' +
-        'Sale en PDF para imprimir y en DXF a escala real para seguir en AutoCAD o Civil 3D.') +
+      U.nota('Hoja de entrega: dibujo a escala con cuadrícula, norte, cuadro de construcción y membrete. En PDF y en DXF a escala real.') +
       '<div class="calc-pts">' +
         '<fieldset><legend>Dibujo</legend>' +
           '<div class="setup">' +

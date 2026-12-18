@@ -23,15 +23,15 @@
 
   var ARCHIVOS = [
     { sis: 'windows', nombre: 'Windows', detalle: 'Windows 10 y 11 (64 bits)', archivo: 'TopoPuntos-Windows.exe',
-      nota: 'Ábrelo y se instala solo, con ícono en el escritorio. Si Windows dice «Windows protegió tu PC», toca «Más información» y luego «Ejecutar de todas formas» (pasa con los programas que no son de una tienda).' },
+      nota: 'Ábrelo y se instala solo. Si sale «Windows protegió tu PC»: «Más información» → «Ejecutar de todas formas».' },
     { sis: 'mac', nombre: 'Mac', detalle: 'macOS 11 o más nuevo, Intel y Apple (M1…)', archivo: 'TopoPuntos-Mac.dmg',
-      nota: 'Abre el .dmg y arrastra TopoPuntos a Aplicaciones. La primera vez, si dice que no puede verificar al desarrollador: Ajustes del Sistema → Privacidad y seguridad → «Abrir de todas formas».' },
+      nota: 'Arrastra TopoPuntos a Aplicaciones. Si no lo deja abrir: Ajustes del Sistema → Privacidad y seguridad → «Abrir de todas formas».' },
     { sis: 'linux', nombre: 'Linux', detalle: 'Ubuntu, Debian, Mint (.deb)', archivo: 'TopoPuntos-Linux.deb',
       nota: 'Ábrelo con el instalador de programas o en la terminal: sudo apt install ./TopoPuntos-Linux.deb' },
     { sis: 'linux', nombre: 'Linux', detalle: 'Cualquier otra distribución (.AppImage)', archivo: 'TopoPuntos-Linux.AppImage',
-      nota: 'Dale permiso de ejecutar (clic derecho → Propiedades → Permitir ejecutar) y ábrelo.' },
+      nota: 'Clic derecho → Propiedades → Permitir ejecutar, y ábrelo.' },
     { sis: 'android', nombre: 'Android', detalle: 'Android 7 o más nuevo · con Bluetooth para la estación', archivo: 'TopoPuntos-Android.apk',
-      nota: 'Al abrirlo, el teléfono pide permitir «instalar apps desconocidas» para tu navegador: acéptalo. Las versiones nuevas se instalan encima sin perder tus trabajos.' },
+      nota: 'Permite «instalar apps desconocidas» cuando lo pida. Las versiones nuevas se instalan encima sin perder tus trabajos.' },
   ];
 
   function enlace(archivo) { return 'https://github.com/' + REPO + '/releases/latest/download/' + archivo; }
@@ -44,7 +44,7 @@
     if (/Linux|X11|CrOS/i.test(ua)) return 'linux';
     return '';
   }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   // abrir una dirección de fuera: en las apps instaladas la abre el navegador del sistema
   function abrirFuera(url) {
     if (window.Estacion) location.href = url;            // Android: MainActivity la manda al navegador

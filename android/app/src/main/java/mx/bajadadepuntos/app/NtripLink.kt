@@ -6,6 +6,9 @@ import java.io.InputStream
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
 
 /**
  * Cliente NTRIP: se conecta al caster por internet y pasa las correcciones (RTCM) al receptor GNSS por el
@@ -19,7 +22,9 @@ class NtripLink(
     private val request: String,
     private val soloTabla: Boolean,
     private val sink: (ByteArray, Int) -> Unit,
-    private val listener: Listener
+    private val listener: Listener,
+    /** NTRIP sobre TLS (casters que lo ofrecen, p. ej. puerto 2102 o 443): usuario y contraseña viajan cifrados. */
+    private val tls: Boolean = false
 ) : Thread("NtripLink") {
 
     interface Listener {
@@ -34,9 +39,19 @@ class NtripLink(
     override fun run() {
         listener.onNtrip("conectando", "")
         try {
-            val s = Socket()
+            val crudo = Socket()
+            socket = crudo
+            crudo.connect(InetSocketAddress(host, port), 10_000)
+            val s: Socket = if (tls) {
+                // TLS con el nombre del caster (SNI) y su certificado revisado contra ese nombre
+                val ssl = (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(crudo, host, port, true) as SSLSocket
+                ssl.sslParameters = ssl.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
+                ssl.soTimeout = 15_000
+                ssl.startHandshake()
+                if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, ssl.session)) throw IOException("El certificado del caster no es de $host.")
+                ssl
+            } else crudo
             socket = s
-            s.connect(InetSocketAddress(host, port), 10_000)
             s.soTimeout = 30_000
             val out = s.getOutputStream()
             out.write(request.toByteArray(Charsets.ISO_8859_1))
@@ -97,6 +112,8 @@ class NtripLink(
                 if (ahora - ultimoAviso > 1000) { listener.onNtrip("datos", total.toString()); ultimoAviso = ahora }
             }
             if (!closed) listener.onNtrip("cerrado", "El caster cerró la conexión.")
+        } catch (e: javax.net.ssl.SSLException) {
+            if (!closed) listener.onNtrip("error", "La conexión segura (TLS) con $host:$port falló: ese puerto no la tiene o el certificado no es válido.")
         } catch (e: IOException) {
             if (!closed) listener.onNtrip("error", "No se pudo conectar con $host:$port (${e.message ?: "sin respuesta"}).")
         } catch (e: Exception) {

@@ -11,8 +11,8 @@ android {
         applicationId 'mx.bajadadepuntos.app'
         minSdk 24
         targetSdk 34
-        versionCode 10300
-        versionName '1.3.0'
+        versionCode 10400
+        versionName '1.4.0'
     }
 
     signingConfigs {
@@ -28,10 +28,18 @@ android {
 
     buildTypes {
         debug { signingConfig signingConfigs.debug }
+        // El APK que se publica es "release": no se puede depurar con un cable (nadie lee los trabajos ni la contraseña NTRIP).
         release {
             minifyEnabled false
+            debuggable false
             signingConfig signingConfigs.debug
         }
+    }
+
+    // la revisión de estilo de Android no detiene la compilación del APK
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
     }
 
     compileOptions {

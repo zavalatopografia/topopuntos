@@ -84,29 +84,19 @@
   revisarIncluir();
   function quiere(clave) { var c = incluir.querySelector('[data-lx="' + clave + '"]'); return c && c.checked && !c.disabled ? tomar(clave) : null; }
 
+  // una línea por formato: para qué sirve y lo que no es obvio (el resto lo dice el propio formato)
   var AYUDA = {
-    dxf: 'Ábrelo con <b>AutoCAD</b>, Civil 3D, CivilCAD, BricsCAD o QGIS: cada punto con su número, descripción y elevación en capas aparte, y las líneas por código y del dibujo. ' +
-      'Va dentro de un .zip para que pase por WhatsApp y correo; descomprímelo antes de abrirlo.',
-    xlsx: 'Un libro de <b>Excel</b> con los números guardados como números: se abre bien aunque tu Windows use coma para los decimales ' +
-      '(España, Argentina, Colombia, Chile…), donde un CSV sale todo en una columna. También lo abren LibreOffice, Google Sheets y Numbers.',
-    excel: 'Archivo de texto (CSV) con encabezados. Si al abrirlo en Excel sale todo en una sola columna, tu Windows usa coma para los decimales: usa mejor "Excel · libro .xlsx".',
-    kml: 'Ábrelo con <b>Google Earth</b> (en la PC o en el teléfono) o súbelo a <b>Google My Maps</b>. Los puntos se pasan de UTM a latitud y longitud con la zona que escribas ' +
-      '(por ejemplo 15N; si no la sabes, búscala por país en Cálculos → UTM). Si están activas las "Líneas por código" del croquis, también salen las líneas.',
-    landxml: 'En Civil 3D: <b>Insertar → LandXML</b> y elige el archivo; los puntos entran como puntos COGO con número y descripción, y también la superficie, el eje con su rasante y el predio que marques aquí ' +
-      '(lo último calculado en Cálculos). También lo leen Carlson, Trimble Business Center, 12d y otros programas, y esta app lo vuelve a abrir.',
-    gpx: 'Para <b>llegar a los puntos</b> (mojoneras, vértices) con un GPS de mano (Garmin y otros) o con apps de mapas del teléfono: cada punto como waypoint con su nombre y descripción. ' +
-      'Va en latitud y longitud con la zona UTM que escribas; si están activas las "Líneas por código", también salen como tracks. Un GPS de mano tiene error de unos metros: sirve para llegar, no para replantear.',
-    shp: 'Para <b>QGIS, ArcGIS</b> y oficinas de catastro: un .zip con la capa de puntos (número, Norte, Este, elevación y descripción) y, si están activas las "Líneas por código", ' +
-      'una capa de líneas y otra de polígonos con su superficie y perímetro. Descomprímelo y abre el .shp. Si eliges el marco de referencia y la zona, va también el .prj y el SIG ya sabe dónde está; si no, lo eliges al abrirlo.',
-    geojson: 'Para <b>QGIS</b>, ArcGIS y mapas web (Leaflet, Mapbox, GitHub): puntos con sus datos y, si están activas las "Líneas por código", líneas y polígonos. ' +
-      'Va en latitud y longitud (WGS84), como pide el formato, con la zona UTM que escribas.',
-    estacion: 'Para cargar los puntos en estaciones <b>Topcon, Nikon, South</b> y otras que leen coordenadas en texto: una línea por punto, ' +
-      '<b>Punto,Norte,Este,Elevación,Código</b>, sin encabezado. Cópialo a la memoria USB o tarjeta y, al importarlo en la estación, elige ese orden ' +
-      '(en Nikon: PT,N,E,Z,CD; en Topcon Link: Name,N,E,Z,Code). Nombres y códigos de hasta 16 caracteres, sin acentos ni comas.',
-    gsi: 'Para cargar los puntos en una estación <b>Leica</b> y replantearlos: cópialo a la memoria USB o tarjeta del equipo (o pásalo con Leica Infinity) ' +
-      'y ábrelo como trabajo de coordenadas fijas. Nombres y códigos de hasta 16 caracteres, sin acentos ni espacios. Va al milímetro; con más decimales, a la décima de milímetro.',
-    sdr: 'Para estaciones <b>Sokkia</b> y colectoras que usan SDR33 (también Spectra Precision, Nikon y otras): cópialo a la memoria del equipo o pásalo con Sokkia Link o Magnet Office. ' +
-      'Nombres y códigos de hasta 16 caracteres, sin acentos ni espacios.'
+    dxf: 'Para <b>AutoCAD</b>, Civil 3D, CivilCAD o QGIS: número, descripción y elevación en capas aparte. Va en .zip (descomprímelo).',
+    xlsx: 'Libro de <b>Excel</b> con números de verdad: abre bien aunque tu Windows use coma decimal.',
+    excel: 'CSV con encabezados. ¿Sale todo en una columna? Usa "Excel · libro .xlsx".',
+    kml: 'Para <b>Google Earth</b> y My Maps, en latitud y longitud con la zona UTM que escribas.',
+    landxml: 'Civil 3D: <b>Insertar → LandXML</b>. Lleva los puntos y lo que marques aquí.',
+    gpx: 'Para <b>llegar a los puntos</b> con un GPS de mano o el teléfono (unos metros de error: no es para replantear).',
+    shp: 'Para <b>QGIS, ArcGIS</b> y catastro: puntos, líneas y polígonos en un .zip. Con el marco elegido va también el .prj.',
+    geojson: 'Para <b>QGIS</b> y mapas web, en latitud y longitud con la zona UTM que escribas.',
+    estacion: 'Para <b>Topcon, Nikon, South</b> y otras: Punto,Norte,Este,Elevación,Código sin encabezado. Al importar, elige ese orden.',
+    gsi: 'Para replantear en una <b>Leica</b>: cópialo a la USB o tarjeta y ábrelo como trabajo de coordenadas.',
+    sdr: 'Para <b>Sokkia</b> y colectoras SDR33: cópialo al equipo o pásalo con Sokkia Link.'
   };
   function ajustar() {
     var f = sel.value;

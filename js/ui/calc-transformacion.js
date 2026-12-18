@@ -20,8 +20,7 @@
 
       /* ---------- Helmert ---------- */
       '<div id="trHelmert">' +
-        U.nota('Elige puntos de tu libreta (por ejemplo, en coordenadas arbitrarias como 1000, 1000) y escribe sus coordenadas en el otro sistema (por ejemplo, UTM). ' +
-          'La app calcula escala, giro y traslación por mínimos cuadrados (Helmert 2D) y puede pasar toda la libreta. Usa 3 o más puntos para poder detectar errores.') +
+        U.nota('Elige puntos de la libreta y escribe sus coordenadas en el otro sistema (3 o más para detectar errores). Calcula escala, giro y traslación y pasa toda la libreta.') +
         '<fieldset class="calc-wide"><legend>Puntos de control</legend>' +
           '<div class="registro"><table><thead><tr><th>Punto de la libreta</th><th>Norte en el otro sistema</th><th>Este en el otro sistema</th><th>Usar</th><th>Residuo</th><th></th></tr></thead>' +
           '<tbody id="trFilas"></tbody></table></div>' +
@@ -35,7 +34,7 @@
 
       /* ---------- factor combinado ---------- */
       '<div id="trFactor" hidden>' +
-        U.nota('El factor combinado es el factor de escala de la cuadrícula (UTM) por el factor de elevación R/(R+h). Distancia de terreno × factor = distancia en cuadrícula.') +
+        U.nota('Factor combinado = escala UTM × R/(R+h). Distancia de terreno × factor = distancia en cuadrícula.') +
         '<div class="calc-pts">' +
           '<fieldset><legend>Punto (en UTM)</legend>' +
             '<div class="setup wide"><label>Punto de la libreta<select id="fcPsel"></select></label></div>' +

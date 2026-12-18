@@ -36,7 +36,7 @@
           campo('k0', 'Factor de escala en el origen', '0.9996') +
           campo('fe', 'Falso Este', '500000') + campo('fn', 'Falso Norte', '0') +
         '</div><div id="pyLeido"></div></fieldset>' +
-      U.nota('Una proyección no cambia de marco de referencia: la latitud y la longitud quedan en el marco de la proyección (ITRF, SIRGAS, POSGAR…).') +
+      U.nota('La proyección no cambia de marco: la latitud y la longitud quedan en el suyo (ITRF, SIRGAS, POSGAR…).') +
       '<div class="calc-pts">' +
         '<div><fieldset><legend>Geográficas → proyección</legend><div class="setup">' +
           '<label>Latitud<input id="pyLat" autocomplete="off" placeholder="19 02 38 N  ·  -33.45"></label>' +
@@ -107,7 +107,7 @@
         var caja = $('#pyGeoRes'), leido = $('#pyGeoLeido');
         caja.innerHTML = ''; leido.innerHTML = '';
         var tLat = $('#pyLat').value, tLon = $('#pyLon').value;
-        if (!tLat.trim() || !tLon.trim()) { leido.innerHTML = U.nota('Escribe la latitud y la longitud: en grados, minutos y segundos con su letra (N/S, E/W), o en grados decimales con signo.'); return; }
+        if (!tLat.trim() || !tLon.trim()) { leido.innerHTML = U.nota('Latitud y longitud en GMS con letra (N/S, E/W) o en decimales con signo, como el GPS.'); return; }
         var la = T.leerLatitud(tLat), lo = T.leerLongitud(tLon);
         if (la.faltaLetra || lo.faltaLetra) { leido.innerHTML = U.nota('Falta la letra: N o S en la latitud, E o W en la longitud.', true); return; }
         if (!Number.isFinite(la.valor) || !Number.isFinite(lo.valor)) { leido.innerHTML = U.nota('No entiendo la latitud o la longitud. Ejemplos: 19 02 38 N, -33.45.', true); return; }

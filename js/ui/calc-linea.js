@@ -20,8 +20,7 @@
     id: 'linea',
     titulo: 'Sobre línea',
     html:
-      U.nota('Puntos sobre una línea de la libreta (o una polilínea de varios puntos), con <b>cadenamiento</b> y <b>desplazamiento</b> como en Civil 3D: ' +
-        'el cadenamiento crece del primer punto al último y el desplazamiento es <b>+ a la derecha</b> y <b>− a la izquierda</b> del sentido de avance.') +
+      U.nota('Puntos sobre una línea o polilínea de la libreta. El cadenamiento crece del primer punto al último; desplazamiento + a la derecha, − a la izquierda.') +
       '<div class="calc-pts">' +
         '<fieldset><legend>Línea</legend>' +
           '<div class="setup wide"><label>Puntos de la línea, en orden<input id="lnLista" autocomplete="off" placeholder="1, 2  ·  10-14"></label></div>' +

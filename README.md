@@ -76,17 +76,20 @@ Una sola herramienta, gratuita y en español, que:
   el orden de las columnas (PNEZD, PENZD y otros).
 - Leica GSI-8 y GSI-16, Sokkia SDR, Carlson RW5 (SurvCE/SurvPC), Nikon RAW y Trimble JobXML.
 - LandXML de Civil 3D, Carlson, TBC o 12d: puntos, superficies, ejes con curvas y espirales, rasantes y predios.
-- Dibujos de AutoCAD en DXF: puntos, bloques con atributos y líneas.
+- Dibujos de AutoCAD en DXF: puntos, bloques con atributos, líneas y la elevación escrita como texto junto al punto.
+- Excel (.xlsx), Google Earth (KML y KMZ), GPX, GeoJSON y archivos .zip. Lo que viene en latitud y longitud pasa a UTM
+  (la zona se puede cambiar).
+- Todo lo que exporta la app se vuelve a abrir igual.
 - Archivos difíciles: renglones sueltos, separadores mezclados, texto entre comillas, números de Excel en notación
   científica, archivos de Windows viejos con acentos.
 - Unidades: metros, pies internacionales y pies de EE. UU. (si el archivo no lo dice, se pregunta).
 - Archivos de 100 000 puntos sin trabarse.
 
 ### En vivo (app de Android)
-- Recibe cada punto de la estación total por Bluetooth en cuanto se mide.
+- Recibe cada punto de la estación total por Bluetooth en cuanto se mide. Si se corta, se reconecta sola.
 - Receptor GNSS por Bluetooth: calidad de la solución (RTK fijo, flotante…), precisión, promedio de lecturas y altura
   del bastón.
-- Correcciones NTRIP para el GNSS (esto sí necesita internet).
+- Correcciones NTRIP para el GNSS (esto sí necesita internet), con conexión segura (TLS) y reconexión sola.
 
 ### Libreta y croquis
 - Tabla con todos los puntos, buscador y deshacer/rehacer.
@@ -164,6 +167,16 @@ Los archivos de cada versión están en **[Releases](https://github.com/zavalato
 (los enlaces de [Descargar](#descargar) siempre bajan la más nueva).
 
 ## Lo nuevo
+
+### 1.4.0 · Abre Excel y Google Earth, y se reconecta sola (2026-12-18)
+
+- Abrir archivo lee también Excel (.xlsx), Google Earth (KML y KMZ), GPX, GeoJSON y .zip. Lo que viene en latitud y longitud pasa a UTM; la zona se cambia junto al nombre del archivo.
+- Si se corta el Bluetooth con la estación o el GNSS, se reconecta sola.
+- NTRIP: las correcciones vuelven solas si se cae el internet o el caster. Se agregó la conexión segura (TLS).
+- DXF: se toma la elevación escrita como texto junto al punto, y un punto sin elevación ya no sale con 0.
+- Lo que exporta la app se vuelve a abrir igual en todos los formatos.
+- Textos más cortos en toda la app y en el tutorial.
+- Libretas grandes más rápidas y arreglos de seguridad.
 
 ### 1.3.0 · Subir puntos a la estación, mapas y otras proyecciones (2026-12-17)
 

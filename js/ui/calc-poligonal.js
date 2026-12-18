@@ -25,8 +25,7 @@
     id: 'poligonal',
     titulo: 'Poligonal',
     html:
-      U.nota('Calcula el cierre angular y lineal, compensa por brújula o por tránsito y da las coordenadas de cada vértice. ' +
-        'Sirve para poligonales <b>cerradas</b> (regresan al primer vértice), <b>ligadas</b> (salen de un punto conocido y llegan a otro) y <b>abiertas</b>.') +
+      U.nota('Cierre angular y lineal, compensación y coordenadas de cada vértice. Cerrada, ligada (de un punto conocido a otro) o abierta.') +
       '<div class="calc-pts">' +
         '<fieldset><legend>Tipo, orientación y método</legend><div class="setup">' +
           '<label>Tipo de poligonal<select id="polTipo"><option value="cerrada">Cerrada</option>' +
@@ -41,12 +40,8 @@
           '<label class="con-cierre">Aproximación del aparato (segundos)<input id="polAprox" inputmode="decimal" placeholder="Ej. 5"></label>' +
           '<label class="con-cierre">Precisión mínima pedida (1 : X)<input id="polPrec" inputmode="numeric" placeholder="Ej. 10000"></label>' +
         '</div><div id="polAzLeido"></div>' +
-        '<p class="datos-leidos con-cierre" style="margin-top:8px">Con la aproximación, la tolerancia angular se calcula como <b>T = a·√n</b> ' +
-          '(a = aproximación del aparato, n = número de ángulos medidos), la regla común de los libros de topografía para poligonales. ' +
-          'La precisión mínima (por ejemplo 1 : 5000 o 1 : 10 000) la fija tu norma o contrato; si la escribes, la app te dice si el cierre la cumple. ' +
-          'Las dos son opcionales.</p>' +
-        '<p class="datos-leidos con-mc" style="margin-top:8px">Por <b>mínimos cuadrados</b> cada ángulo y distancia se pesa con la precisión de tu aparato (la de su ficha técnica) ' +
-          'y el error se reparte donde es más probable que esté, como en los programas de ajuste. Da el residuo de cada medida y la desviación estándar de cada vértice.</p></fieldset>' +
+        '<p class="datos-leidos con-cierre" style="margin-top:8px">Tolerancia angular <b>T = a·√n</b> (a = aproximación, n = ángulos). La precisión mínima la fija tu norma; con ella se revisa el cierre.</p>' +
+        '<p class="datos-leidos con-mc" style="margin-top:8px"><b>Mínimos cuadrados</b>: pesa cada medida con la precisión de tu aparato (ficha técnica). Da residuos y desviación de cada vértice.</p></fieldset>' +
         U.campoPunto('polI', '<span id="polITit">Primer vértice (coordenadas conocidas)</span>', false) +
         U.campoPunto('polRA', 'Referencia atrás (visada desde la salida)', false) +
         U.campoPunto('polF', 'Punto de llegada (coordenadas conocidas)', false) +
@@ -96,10 +91,9 @@
         $('#polITit').textContent = t === 'cerrada' ? 'Primer vértice (coordenadas conocidas)' : 'Punto de salida (coordenadas conocidas)';
         $('#polThAng').textContent = t === 'cerrada' ? 'Ángulo interior' : 'Ángulo horizontal';
         $('#polAyuda').innerHTML = t === 'cerrada'
-          ? 'El ángulo de cada estación es el interior del polígono; la distancia va de esa estación a la siguiente (la última, de regreso a la primera). El primer lado va de la primera a la segunda estación.'
-          : 'La primera estación es el punto de salida y la última, el de llegada. En cada estación, el ángulo se mide de la visual atrás a la visual adelante; ' +
-            'la distancia va a la siguiente estación (la última no lleva distancia).' +
-            (t === 'ligada' ? ' El ángulo de la última estación (hacia la referencia adelante) solo se usa si escribiste esa referencia.' : ' En la abierta, la última estación no lleva ángulo.');
+          ? 'Ángulo interior en cada estación; distancia a la siguiente (la última, a la primera).'
+          : 'De la salida a la llegada. Ángulo de atrás a adelante; distancia a la siguiente (la última no lleva).' +
+            (t === 'ligada' ? ' El último ángulo solo se usa con referencia adelante.' : ' La última no lleva ángulo.');
       }
 
       /* ---------- registro de campo ---------- */

@@ -16,7 +16,7 @@
   var S = window.Sesion;
   var INDICE = S.INDICE, PREFIJO = S.PREFIJO, RESPALDO_TUTORIAL = S.RESPALDO_TUTORIAL;
   var $ = function (s) { return document.querySelector(s); };
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function B() { return window.Bajada || {}; }
   function aviso(t) { if (B().aviso) B().aviso(t); }
 
@@ -163,9 +163,8 @@
       .sort(function (a, b) { return String(b.cambiado).localeCompare(String(a.cambiado)); });
     var puntos = (B().puntos && B().puntos().length) || 0;
     caja.innerHTML =
-      '<p class="hint" style="margin:0 0 8px">Cada trabajo guarda su libreta y lo que escribiste en Cálculos. Toca <b>Guardar</b> (o Ctrl+S) para quedártelo: ' +
-        'al cerrar la ventana, lo que no guardaste se pierde y la app abre en blanco. Todo se queda en este navegador; ' +
-        'para pasarlo a otra computadora o al teléfono, guarda un respaldo.</p>' +
+      '<p class="hint" style="margin:0 0 8px">Cada trabajo guarda su libreta y sus cálculos. Lo que no <b>Guardes</b> (Ctrl+S) se pierde al cerrar. ' +
+        'Para pasarlo a otro equipo, guarda un respaldo.</p>' +
       '<div class="setup" style="max-width:560px"><label>Trabajo abierto<input id="trNombre" value="' + esc(t.nombre) + '" autocomplete="off"></label></div>' +
       '<div class="actions" style="margin:8px 0 12px">' +
         '<button type="button" class="primary" id="trGuardar">Guardar</button>' +
@@ -217,6 +216,12 @@
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); guardar(); }
   });
 
+  // Nombre y si es el ejemplo, sin leer toda la libreta guardada (con 100 000 puntos son decenas de MB)
+  function libretaAbierta() {
+    if (B().libreta) return B().libreta();
+    var lib = null; try { lib = JSON.parse(localStorage.getItem('bajada-v1') || 'null'); } catch (e) { lib = null; }
+    return { nombre: (lib && lib.name) || '', ejemplo: !!(lib && lib.sample) };
+  }
   // Mantener al día los datos del trabajo abierto (puntos y fecha) y ponerle el nombre del primer archivo.
   var espera = null;
   document.addEventListener('bajada:puntos', function () {
@@ -224,8 +229,7 @@
     espera = setTimeout(function () {
       if (enModoEjemplo()) return;
       var t = actual(), lista = B().puntos ? B().puntos() : [];
-      var lib = null; try { lib = JSON.parse(localStorage.getItem('bajada-v1') || 'null'); } catch (e) { lib = null; }
-      var n = lib && lib.sample ? 0 : lista.length;
+      var n = libretaAbierta().ejemplo ? 0 : lista.length;
       if (n === t.puntos) return;
       t.puntos = n; t.cambiado = ahora();
       try { guardarIndice(ix); } catch (e) { /* sin espacio */ }
@@ -233,9 +237,8 @@
   });
   document.addEventListener('bajada:archivo', function () {
     if (enModoEjemplo()) return;
-    var t = actual(), lib = null;
-    try { lib = JSON.parse(localStorage.getItem('bajada-v1') || 'null'); } catch (e) { lib = null; }
-    if (/^Trabajo \d+$/.test(t.nombre) && lib && lib.name) { renombrar(nombreBase(lib.name)); }
+    var t = actual(), nombre = libretaAbierta().nombre;
+    if (/^Trabajo \d+$/.test(t.nombre) && nombre) { renombrar(nombreBase(nombre)); }
   });
 
   /** Pregunta dónde poner un archivo nuevo: 'nuevo', 'agregar', 'reemplazar' o null (cancelar). */

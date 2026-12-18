@@ -23,8 +23,7 @@
     id: 'nivelacion',
     titulo: 'Nivelación',
     html:
-      U.nota('Registro de nivelación diferencial, como en la libreta: en cada renglón, el punto y su lectura <b>atrás (+)</b>, <b>intermedia</b> o <b>adelante (−)</b>. ' +
-        'Calcula alturas de aparato y elevaciones, hace la comprobación aritmética y, si llegas a un banco conocido, el error de cierre y la compensación.') +
+      U.nota('Como en la libreta: lectura atrás (+), intermedia o adelante (−) en cada renglón. Da elevaciones, comprobación y, si llegas a un banco, el cierre compensado.') +
       '<div class="calc-pts">' +
         '<fieldset><legend>Bancos de nivel</legend><div class="setup">' +
           '<label>Tipo de nivelación<select id="nvTipo"><option value="ligada">Ligada (llega a otro banco conocido)</option>' +
@@ -38,17 +37,13 @@
           '<label>Repartir el error<select id="nvReparto"><option value="distancia">Proporcional a la distancia</option><option value="estaciones">Igual en cada estación (aparato)</option></select></label>' +
           '<label>Tolerancia: k en mm·√km (opcional)<input id="nvK" inputmode="decimal" placeholder="Ej. 12"></label>' +
           '<label>Precisión del nivel en mm/km (opcional)<input id="nvSig" inputmode="decimal" placeholder="Ej. 0.7"></label>' +
-        '</div><p class="datos-leidos" style="margin-top:8px">La tolerancia es <b>T = k·√K</b>, con K = kilómetros nivelados (ida y vuelta, si es cerrada). ' +
-          'El valor de k lo fija tu norma o contrato según la clase de nivelación. ' +
-          'La precisión del nivel es la de su ficha técnica (desviación por km de doble nivelada, ISO 17123-2); con ella la app te dice si el cierre ' +
-          'pasa lo que tu equipo debe dar (3 veces σ·√(2K)). Las dos son opcionales y necesitan las distancias.</p></fieldset>' +
+        '</div><p class="datos-leidos" style="margin-top:8px">Tolerancia <b>T = k·√K</b> (K = km nivelados; k lo fija tu norma). La precisión del nivel es la de su ficha (ISO 17123-2). Las dos necesitan las distancias.</p></fieldset>' +
       '</div>' +
       '<fieldset class="calc-wide"><legend>Registro de campo</legend>' +
         '<div class="registro"><table translate="no"><thead><tr>' + COLS.map(function (c) { return '<th>' + c + '</th>'; }).join('') +
           '<th>Altura de aparato</th><th>Elevación</th><th></th></tr></thead><tbody id="nvFilas"></tbody></table></div>' +
         '<div class="actions" style="margin-top:10px"><button type="button" id="nvMas">Agregar renglón</button><button type="button" id="nvLimpiar">Limpiar registro</button></div>' +
-        '<p class="hint" style="margin-top:8px">El primer renglón es el banco de salida, con lectura atrás. En un punto de liga van las dos: adelante (desde la estación anterior) y atrás (desde la nueva). ' +
-          'Los puntos intermedios llevan solo lectura intermedia. El último renglón lleva solo lectura adelante. Las distancias son opcionales (sirven para repartir el error y para la tolerancia).</p>' +
+        '<p class="hint" style="margin-top:8px">Primero el banco con lectura atrás; en cada liga, adelante y atrás; al final, solo adelante. Las distancias son opcionales.</p>' +
       '</fieldset>' +
       '<div id="nvRes" aria-live="polite"></div>',
     iniciar: function () {

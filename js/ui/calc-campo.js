@@ -15,8 +15,7 @@
     id: 'campo',
     titulo: 'Libreta de campo',
     html:
-      U.nota('Puntos calculados con los ángulos y distancias del archivo de la estación (Leica GSI, Sokkia SDR, Carlson RW5, Nikon RAW, Topcon GTS-7): ' +
-        'aquí revisas cada estación, su orientación y sus comprobaciones, y cambias cómo se leen las medidas.') +
+      U.nota('Las estaciones del archivo con ángulos y distancias: revisa su orientación y comprobaciones, y cambia cómo se leen las medidas.') +
       '<div id="lcSin"></div>' +
       '<div id="lcCon" hidden>' +
         '<fieldset class="calc-wide"><legend>Cómo leer las medidas</legend>' +
@@ -80,8 +79,7 @@
         firma = f; campo = c; usuario = {};
         $('#lcCon').hidden = !campo;
         if (!campo) {
-          $('#lcSin').innerHTML = U.nota('La libreta abierta no viene de un archivo con ángulos y distancias. Abre el archivo de la estación ' +
-            '(el de medidas, no el de coordenadas) y aquí aparecen sus estaciones.');
+          $('#lcSin').innerHTML = U.nota('Abre el archivo de medidas de la estación (no el de coordenadas) y aquí aparecen sus estaciones.');
           $('#lcRes').innerHTML = '';
           return;
         }

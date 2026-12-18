@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var link: BtLink? = null
     private var ntrip: NtripLink? = null
+    @Volatile private var ntripTls = false
     private var hayInternet = false
     private var redCallback: ConnectivityManager.NetworkCallback? = null
     private var paginaLista = false
@@ -75,6 +76,9 @@ class MainActivity : ComponentActivity() {
             domStorageEnabled = true
             allowFileAccess = true
             allowContentAccess = true
+            // una página file:// no puede leer otros archivos ni pedir cosas a otros sitios (ya es así desde Android 4.1)
+            @Suppress("DEPRECATION") allowFileAccessFromFileURLs = false
+            @Suppress("DEPRECATION") allowUniversalAccessFromFileURLs = false
         }
         web.addJavascriptInterface(Bridge(), "Estacion")
         web.webViewClient = object : WebViewClient() {
@@ -88,7 +92,8 @@ class MainActivity : ComponentActivity() {
                     try { startActivity(Intent(Intent.ACTION_VIEW, url)) } catch (_: Exception) { }
                     return true
                 }
-                return false
+                // dentro solo se abre la app misma; otra dirección (file:, content:, data:…) recibiría el puente Estacion
+                return !url.toString().startsWith("file:///android_asset/www/")
             }
         }
         web.webChromeClient = object : WebChromeClient() {
@@ -301,9 +306,14 @@ class MainActivity : ComponentActivity() {
          * Correcciones NTRIP: la petición la arma la web (js/lib/ntrip.js). Lo que llega del caster se manda al
          * receptor por el Bluetooth. El estado se avisa con window.onNtrip(estado, texto).
          */
+        /** Conexión segura (TLS) para el siguiente ntripConectar / ntripTabla. */
+        @JavascriptInterface
+        fun ntripSeguro(si: Boolean) { ntripTls = si }
+
         @JavascriptInterface
         fun ntripConectar(host: String, puerto: Int, peticion: String) {
             pararNtrip()
+            if (!pareceNtrip(host, puerto, peticion)) { ntripListener.onNtrip("error", "Revisa el servidor y el puerto del caster."); return }
             if (!hayInternet) { ntripListener.onNtrip("error", "Necesitas internet para recibir correcciones."); return }
             if (link == null) { ntripListener.onNtrip("error", "Primero conecta el receptor GNSS por Bluetooth."); return }
             ntrip = NtripLink(host, puerto, peticion, false, { b, n ->
@@ -311,14 +321,15 @@ class MainActivity : ComponentActivity() {
                     ntripListener.onNtrip("error", "No se pudieron pasar las correcciones al receptor: se cortó el Bluetooth.")
                     pararNtrip()
                 }
-            }, ntripListener).also { it.start() }
+            }, ntripListener, ntripTls).also { it.start() }
         }
 
         /** Pide la lista de puntos de montaje del caster; llega en window.onNtrip('tabla', texto). */
         @JavascriptInterface
         fun ntripTabla(host: String, puerto: Int, peticion: String) {
+            if (!pareceNtrip(host, puerto, peticion)) { ntripListener.onNtrip("error", "Revisa el servidor y el puerto del caster."); return }
             if (!hayInternet) { ntripListener.onNtrip("error", "Necesitas internet para pedir la lista."); return }
-            NtripLink(host, puerto, peticion, true, { _, _ -> }, ntripListener).start()
+            NtripLink(host, puerto, peticion, true, { _, _ -> }, ntripListener, ntripTls).start()
         }
 
         /** La última posición del receptor (renglón GGA): la piden las redes VRS. */
@@ -333,23 +344,34 @@ class MainActivity : ComponentActivity() {
             ntripListener.onNtrip("cerrado", "")
         }
 
+        /** Solo el nombre, sin carpetas: "../../x" o "a/b" no deben escribir fuera de la carpeta (seguridad, V5). */
+        private fun nombreSeguro(name: String): String {
+            val n = File(name.replace('\\', '/')).name.replace(Regex("[\\u0000-\\u001f:*?\"<>|]"), "_").trimStart('.').take(120)
+            return n.ifBlank { "archivo" }
+        }
+
+        /** Lo que pide la web tiene forma de NTRIP: servidor sin cosas raras, puerto válido y una petición GET corta (V6). */
+        private fun pareceNtrip(host: String, puerto: Int, peticion: String): Boolean =
+            puerto in 1..65535 && host.length in 1..253 && Regex("^[A-Za-z0-9.\\-:\\[\\]]+$").matches(host) &&
+                peticion.length < 8192 && Regex("^GET /\\S* HTTP/1\\.[01]\\r\\n").containsMatchIn(peticion)
+
         @JavascriptInterface
         fun saveFile(name: String, base64: String, mime: String): String {
             return try {
                 val bytes = Base64.decode(base64, Base64.DEFAULT)
                 if (Build.VERSION.SDK_INT >= 29) {
                     val values = ContentValues().apply {
-                        put(MediaStore.Downloads.DISPLAY_NAME, name)
+                        put(MediaStore.Downloads.DISPLAY_NAME, nombreSeguro(name))
                         put(MediaStore.Downloads.MIME_TYPE, mime)
                         put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/BajadaDePuntos")
                     }
                     val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                         ?: return "No se pudo crear el archivo."
                     contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-                    "Guardado en Descargas/BajadaDePuntos/$name"
+                    "Guardado en Descargas/BajadaDePuntos/${nombreSeguro(name)}"
                 } else {
                     val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
-                    val f = File(dir, name)
+                    val f = File(dir, nombreSeguro(name))
                     f.writeBytes(bytes)
                     "Guardado en ${f.absolutePath}"
                 }
@@ -362,7 +384,7 @@ class MainActivity : ComponentActivity() {
         fun shareFile(name: String, base64: String, mime: String) {
             try {
                 val dir = File(cacheDir, "shared").apply { mkdirs() }
-                val f = File(dir, name)
+                val f = File(dir, nombreSeguro(name))
                 f.writeBytes(Base64.decode(base64, Base64.DEFAULT))
                 val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", f)
                 val send = Intent(Intent.ACTION_SEND).apply {

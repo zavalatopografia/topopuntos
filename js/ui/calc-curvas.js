@@ -21,7 +21,7 @@
 
       /* ---------- horizontal ---------- */
       '<div id="cvHoriz">' +
-        U.nota('Elementos de la curva, cadenamientos de PC y PT y la tabla de trazo por deflexiones. Con tres puntos de la libreta también da las coordenadas.') +
+        U.nota('Elementos, cadenamientos de PC y PT y tabla de deflexiones. Con tres puntos de la libreta, también las coordenadas.') +
         '<div class="setup"><label>Cómo se define<select id="cvModo">' +
           '<option value="puntos">Con tres puntos: atrás, PI y adelante</option><option value="delta">Con la deflexión Δ (sin coordenadas)</option>' +
         '</select></label></div>' +
