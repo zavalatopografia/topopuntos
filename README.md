@@ -12,7 +12,7 @@ Toca solo el de tu sistema: cada enlace baja un solo archivo, el que te toca, si
 | Sistema | Descarga |
 |---|---|
 | **Windows** 10 y 11 | [TopoPuntos-Windows.exe](https://github.com/zavalatopografia/topopuntos/releases/latest/download/TopoPuntos-Windows.exe) |
-| **Mac** (Intel y Apple M) | [TopoPuntos-Mac.dmg](https://github.com/zavalatopografia/topopuntos/releases/latest/download/TopoPuntos-Mac.dmg) |
+| **Mac** (Intel y Apple M) | [TopoPuntos-Mac.dmg](https://github.com/zavalatopografia/topopuntos/releases/download/v1.4.0/TopoPuntos-Mac.dmg) · **versión anterior: 1.4.0** (la 1.5.0 todavía no está para Mac; [úsala en el navegador](https://zavalatopografia.github.io/topopuntos/)) |
 | **Linux**: Ubuntu, Debian, Mint | [TopoPuntos-Linux.deb](https://github.com/zavalatopografia/topopuntos/releases/latest/download/TopoPuntos-Linux.deb) |
 | **Linux**: cualquier otro | [TopoPuntos-Linux.AppImage](https://github.com/zavalatopografia/topopuntos/releases/latest/download/TopoPuntos-Linux.AppImage) |
 | **Android** (con Bluetooth para la estación y el GNSS) | [TopoPuntos-Android.apk](https://github.com/zavalatopografia/topopuntos/releases/latest/download/TopoPuntos-Android.apk) |

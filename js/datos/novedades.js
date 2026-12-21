@@ -25,7 +25,7 @@
 
   var LISTA = [
     {
-      version: '1.5.0', fecha: '2026-12-21', titulo: 'Memoria de cálculo en PDF y puntos del croquis',
+      version: '1.5.0', fecha: '2026-12-21', mac: '1.4.0', titulo: 'Memoria de cálculo en PDF y puntos del croquis',
       cambios: [
         'Cálculos: el botón "PDF" de cada resultado arma la memoria de cálculo (datos, resultado, tablas y croquis) para entregar o archivar.',
         'Cálculos: el botón "Del croquis", junto a cada punto, deja elegirlo tocándolo en el croquis o en la libreta.',
