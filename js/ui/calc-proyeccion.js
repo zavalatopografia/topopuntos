@@ -18,7 +18,7 @@
 
   U.registrar({
     id: 'proyeccion',
-    titulo: 'Otras proyecciones (TM y Lambert)',
+    titulo: 'Otras proyecciones',
     html:
       '<fieldset><legend>Proyección</legend>' +
         '<div class="setup wide"><label>¿Cuál usa tu plano?<select id="pyLista">' +

@@ -121,7 +121,7 @@
       for (; k * op.cada < c0 + L.largo - 1e-9; k++) cads.push(Math.round(k * op.cada * 1e9) / 1e9);
     }
     // ¿cae en un vértice?
-    var esVertice = {};
+    var esVertice = Object.create(null);
     L.tramos.forEach(function (t, j) { if (j > 0) esVertice[j] = c0 + t.inicio; });
     var salida = cads.map(function (c) {
       var p = puntoEnLinea(vertices, c, 0, c0), tipo = 'intermedio', nom;

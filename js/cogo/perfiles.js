@@ -26,6 +26,10 @@
 })(typeof self !== 'undefined' ? self : this, function (S, CV) {
   'use strict';
 
+  // menor y mayor de una lista (Math.min.apply truena con listas de más de ~120 000 datos)
+  function menor(a) { var m = Infinity; for (var i = 0; i < a.length; i++) m = Math.min(m, a[i]); return m; }
+  function mayor(a) { var m = -Infinity; for (var i = 0; i < a.length; i++) m = Math.max(m, a[i]); return m; }
+
   var EPS = 1e-9, MAX_ESTACIONES = 20000;
 
   function numero(v, que) { if (!Number.isFinite(v)) throw new Error('Falta ' + que + '.'); return v; }
@@ -35,7 +39,7 @@
   /** Terreno a partir de la superficie (TIN) de js/cogo/superficie.js. */
   function terrenoDeTin(sup) {
     if (!sup || !sup.tri || !sup.tri.length) throw new Error('No hay superficie: hacen falta al menos 3 puntos con elevación.');
-    var aristas = [], vistas = {};
+    var aristas = [], vistas = Object.create(null);
     sup.tri.forEach(function (t) {
       [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]].forEach(function (a) {
         var k = a[0] < a[1] ? a[0] + ',' + a[1] : a[1] + ',' + a[0];
@@ -426,7 +430,7 @@
     var rz = d.rasante ? pf.estaciones.map(function (e) { return d.rasante.z(e.cad); }) : [];
     rz.forEach(function (z) { if (z != null) zs.push(z); });
     if (!zs.length) throw new Error('El eje no pasa por la superficie: no hay terreno para el perfil.');
-    var zMin = Math.min.apply(null, zs), zMax = Math.max.apply(null, zs), paso = pasoElevacion(zMax - zMin || 1);
+    var zMin = menor(zs), zMax = mayor(zs), paso = pasoElevacion(zMax - zMin || 1);
     var zBase = Math.floor(zMin / paso) * paso - paso, zTope = Math.ceil(zMax / paso) * paso + paso;
     var X = function (c) { return c - pf.inicio; }, Y = function (z) { return (z - zBase) * ex; };
     var tramo = [];
@@ -478,8 +482,8 @@
       var anchoMax = 0, altoMax = 0;
       sec.forEach(function (s) {
         var todas = s.terreno.concat(s.proyecto || [], s.corona || []);
-        var dmin = Math.min.apply(null, todas.map(function (q) { return q.d; })), dmax = Math.max.apply(null, todas.map(function (q) { return q.d; }));
-        var zmn = Math.min.apply(null, todas.map(function (q) { return q.z; })), zmx = Math.max.apply(null, todas.map(function (q) { return q.z; }));
+        var dmin = menor(todas.map(function (q) { return q.d; })), dmax = mayor(todas.map(function (q) { return q.d; }));
+        var zmn = menor(todas.map(function (q) { return q.z; })), zmx = mayor(todas.map(function (q) { return q.z; }));
         s._c = { dmin: dmin, dmax: dmax, zmin: zmn, zmax: zmx };
         anchoMax = Math.max(anchoMax, 2 * Math.max(-dmin, dmax)); altoMax = Math.max(altoMax, zmx - zmn);
       });

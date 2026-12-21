@@ -97,6 +97,10 @@ Una sola herramienta, gratuita y en español, que:
 - Líneas unidas por código de descripción (y las líneas de los DXF).
 
 ### Cálculos (19)
+Cada punto se elige de la libreta, tocándolo en el croquis o escribiendo sus coordenadas; lo que se calcula se agrega a
+la libreta con un toque (y se quita con un solo "Deshacer"). Cada resultado sale en PDF como memoria de cálculo: los
+datos, el resultado, sus tablas y el croquis en hoja carta.
+
 **Levantamiento**
 - Libreta de campo: coordenadas a partir de los ángulos y distancias del archivo (caras, curvatura y refracción).
 - Estación libre: dónde quedó el aparato, con puntos conocidos.
@@ -167,6 +171,20 @@ Los archivos de cada versión están en **[Releases](https://github.com/zavalato
 (los enlaces de [Descargar](#descargar) siempre bajan la más nueva).
 
 ## Lo nuevo
+
+### 1.5.0 · Memoria de cálculo en PDF y puntos del croquis (2026-12-21)
+
+- Cálculos: el botón "PDF" de cada resultado arma la memoria de cálculo (datos, resultado, tablas y croquis) para entregar o archivar.
+- Cálculos: el botón "Del croquis", junto a cada punto, deja elegirlo tocándolo en el croquis o en la libreta.
+- Los puntos que agregan Curvas, División, Poligonal y Sobre línea entran juntos: un solo "Deshacer" los quita todos.
+- En la PC, al bajar con la rueda o el touchpad, la página ya no regresa sola a Cálculos: se puede pasar a Exportar.
+- "Otras proyecciones" ocupa un solo renglón en la lista de Cálculos.
+- Transiciones suaves al abrir un cálculo, al cambiar de parte en el teléfono y al aparecer un resultado. Si el sistema pide menos movimiento, solo se desvanecen.
+- Libretas grandes: el Shapefile de más de 125 000 puntos y el DXF con líneas por código de más de 10 000 ya no fallan.
+- Abrir un DXF es mucho más rápido (150 000 puntos en 2 s) y cada punto queda con su número aunque estén más juntos que la letra.
+- Estación libre, Transformación y Nivelación abren al instante con libretas enormes.
+- Un GPX, KML o GeoJSON con miles de puntos sin nombre se abre al momento, sin quitarle su número a los que sí lo traen.
+- Arreglos de seguridad: textos con HTML en el KML, archivos hechos para trabar la app y puntos con nombres como "constructor".
 
 ### 1.4.0 · Abre Excel y Google Earth, y se reconecta sola (2026-12-18)
 

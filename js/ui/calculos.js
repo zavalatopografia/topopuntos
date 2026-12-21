@@ -3,11 +3,16 @@
  * Pestañas, selector de punto de la libreta y utilerías de pantalla que usan las pestañas
  * (js/ui/calc-*.js). Aquí no va ninguna fórmula: esas están en js/cogo/.
  *
- * Usa de index.html: window.Bajada.puntos(), .copiar(texto, aviso), .agregar(punto), .aviso(texto)
- * y el evento 'bajada:puntos' que se dispara cada vez que cambia la libreta.
+ * Usa de index.html: window.Bajada.puntos(), .copiar(texto, aviso), .agregar(punto o lista), .aviso(texto, deshacer),
+ * .deshacer(), el evento 'bajada:puntos' que se dispara cada vez que cambia la libreta y 'bajada:seleccion' (se toca
+ * un punto en el croquis o en la tabla; "Del croquis" lo cancela para llevar el punto al cálculo).
  */
 (function () {
   'use strict';
+
+  // menor y mayor de una lista (Math.min.apply truena con listas de más de ~120 000 datos)
+  function menor(a) { var m = Infinity; for (var i = 0; i < a.length; i++) m = Math.min(m, a[i]); return m; }
+  function mayor(a) { var m = -Infinity; for (var i = 0; i < a.length; i++) m = Math.max(m, a[i]); return m; }
   var $ = function (s) { return document.querySelector(s); };
   var B = function () { return window.Bajada || {}; };
 
@@ -38,7 +43,8 @@
   function resultado(o) {
     var titulo = o.titulo || 'Resultado';
     return '<section class="resultado" aria-label="' + esc(titulo) + '">' +
-      '<div class="res-head"><span class="res-titulo">' + titulo + '</span>' + (o.boton || '') + '</div>' +
+      '<div class="res-head"><span class="res-titulo">' + titulo + '</span><span class="res-botones">' + (o.boton || '') +
+        '<button type="button" data-reporte title="Memoria de cálculo: datos y resultado en una hoja">PDF</button></span></div>' +
       (o.nota ? '<p class="res-nota' + (o.notaError ? ' warn-text' : '') + '">' + o.nota + '</p>' : '') +
       (o.lateral ? '<div class="res-con-lateral"><div class="res-filas">' : '') +
       '<div class="res-fila">' + o.principales + '</div>' +
@@ -47,6 +53,191 @@
       (o.extra || '') +
       '</section>';
   }
+
+  /* ---------- memoria de cálculo en PDF: lo que se ve en la pestaña, en una hoja (js/ui/reporte-pdf.js) ---------- */
+  // sin botón: las conversiones (un solo número) y las que ya arman su propio PDF
+  var SIN_REPORTE = ['rumbo', 'gms', 'utm', 'proyeccion', 'cuadro', 'plano'];
+  function visible(el) { return !el.closest('[hidden]') && el.getClientRects().length > 0; }
+  function limpiar(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); }
+  function textoSinControles(el) {
+    var c = el.cloneNode(true);
+    c.querySelectorAll('input,select,textarea,button').forEach(function (x) { x.remove(); });
+    return limpiar(c.textContent);
+  }
+  function valorDe(ctl) {
+    if (ctl.tagName === 'SELECT') return ctl.value === '' ? '' : limpiar((ctl.selectedOptions[0] || {}).textContent);
+    if (ctl.type === 'checkbox' || ctl.type === 'radio') return ctl.checked ? 'Sí' : '';
+    return limpiar(ctl.value);
+  }
+  // renglones de una tabla como rejilla: una celda que abarca varias columnas o renglones (colspan, rowspan) se reparte
+  function rejilla(trs, repetir) {
+    var out = [];
+    trs.forEach(function (tr, r) {
+      out[r] = out[r] || [];
+      var c = 0;
+      [].forEach.call(tr.children, function (td) {
+        while (out[r][c] !== undefined) c++;
+        var ctl = td.querySelector('input,select,textarea'), txt = ctl ? valorDe(ctl) : textoSinControles(td);
+        var cs = Math.min(td.colSpan || 1, 50), rs = Math.min(td.rowSpan || 1, trs.length - r);
+        for (var i = 0; i < rs; i++) for (var j = 0; j < cs; j++) {
+          out[r + i] = out[r + i] || [];
+          out[r + i][c + j] = j === 0 || repetir ? txt : '';
+        }
+        c += cs;
+      });
+    });
+    return out.map(function (f) { for (var i = 0; i < f.length; i++) if (f[i] === undefined) f[i] = ''; return f; });
+  }
+  function tablaDe(t, titulo) {
+    // encabezado de dos pisos ("Coordenadas" sobre "Y" y "X"): cada columna junta lo de arriba y lo de abajo
+    var cab = rejilla([].slice.call(t.querySelectorAll('thead tr')), true);
+    var columnas = [];
+    cab.forEach(function (f) { f.forEach(function (txt, i) { if (txt && columnas[i] !== txt) columnas[i] = columnas[i] ? columnas[i] + ' ' + txt : txt; else columnas[i] = columnas[i] || ''; }); });
+    var filas = rejilla([].filter.call(t.querySelectorAll('tbody tr, :scope > tr'), visible))
+      .filter(function (f) { return f.some(function (x) { return x; }); });
+    if (!columnas.length && filas.length) columnas = filas.shift();
+    var n = mayor([columnas.length].concat(filas.map(function (f) { return f.length; })));
+    while (columnas.length < n) columnas.push('');
+    // fuera las columnas vacías (la del botón de quitar)
+    var usar = columnas.map(function (c, i) { return !!c || filas.some(function (f) { return f[i]; }); });
+    var tomar = function (f) { return f.filter(function (_, i) { return usar[i]; }); };
+    return { tipo: 'tabla', titulo: titulo || '', columnas: tomar(columnas), filas: filas.map(tomar) };
+  }
+  /** Lo dibujado en un SVG (croquis, perfil) como líneas, círculos y textos en las unidades de su viewBox. */
+  function dibujoDe(svg) {
+    var vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    if (vb.length !== 4 || !(vb[2] > 0) || !(vb[3] > 0)) return null;
+    var el = [];
+    function n(nodo, a) { var v = parseFloat(nodo.getAttribute(a)); return Number.isFinite(v) ? v : 0; }
+    function puntos(txt, dx, dy) {
+      var v = String(txt || '').trim().split(/[\s,]+/).map(Number), out = [];
+      for (var i = 0; i + 1 < v.length; i += 2) out.push([v[i] + dx, v[i + 1] + dy]);
+      return out;
+    }
+    // trayectorias con M, L, H, V, Z (de curvas solo se toma el punto final: basta para un croquis)
+    function trayectoria(d, dx, dy, o) {
+      var t = String(d || '').match(/[MmLlHhVvZzCcSsQqTtAa]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) || [];
+      var ARGS = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
+      var x = 0, y = 0, x0 = 0, y0 = 0, cmd = '', act = null, i = 0;
+      function cerrar(c) { if (act && act.length > 1) el.push({ t: 'linea', pts: act.map(function (p) { return [p[0] + dx, p[1] + dy]; }), cerrado: c, relleno: c && o.relleno, punteado: o.punteado }); act = null; }
+      while (i < t.length) {
+        if (/[a-z]/i.test(t[i])) { cmd = t[i++]; if (/z/i.test(cmd)) { x = x0; y = y0; cerrar(true); continue; } }
+        var C = cmd.toUpperCase(), rel = cmd !== C, k = ARGS[C];
+        if (!k || i + k > t.length) break;
+        var a = t.slice(i, i + k).map(Number), px = x, py = y; i += k;
+        if (C === 'H') x = (rel ? x : 0) + a[0];
+        else if (C === 'V') y = (rel ? y : 0) + a[0];
+        else { x = (rel ? x : 0) + a[k - 2]; y = (rel ? y : 0) + a[k - 1]; }
+        if (C === 'M') { cerrar(false); x0 = x; y0 = y; act = [[x, y]]; cmd = rel ? 'l' : 'L'; } else { (act = act || [[px, py]]).push([x, y]); }
+      }
+      cerrar(false);
+    }
+    function recorrer(nodo, dx, dy) {
+      [].forEach.call(nodo.children, function (h) {
+        if (el.length > 6000) return;
+        var tag = h.tagName.toLowerCase(), cs = getComputedStyle(h);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || tag === 'defs' || tag === 'title') return;
+        var tr = /translate\(\s*([-+\d.eE]+)(?:[\s,]+([-+\d.eE]+))?/.exec(h.getAttribute('transform') || '');
+        var x = dx + (tr ? +tr[1] : 0), y = dy + (tr && tr[2] ? +tr[2] : 0);
+        var o = { relleno: !!cs.fill && cs.fill !== 'none' && !/,\s*0\)$/.test(cs.fill), punteado: !!cs.strokeDasharray && cs.strokeDasharray !== 'none' };
+        if (tag === 'g' || tag === 'svg') recorrer(h, x, y);
+        else if (tag === 'polygon' || tag === 'polyline') el.push({ t: 'linea', pts: puntos(h.getAttribute('points'), x, y), cerrado: tag === 'polygon', relleno: o.relleno, punteado: o.punteado });
+        else if (tag === 'line') el.push({ t: 'linea', pts: [[n(h, 'x1') + x, n(h, 'y1') + y], [n(h, 'x2') + x, n(h, 'y2') + y]], punteado: o.punteado });
+        else if (tag === 'circle') el.push({ t: 'circulo', x: n(h, 'cx') + x, y: n(h, 'cy') + y, r: n(h, 'r'), relleno: o.relleno });
+        else if (tag === 'rect') {
+          var rx = n(h, 'x') + x, ry = n(h, 'y') + y, w = n(h, 'width'), hh = n(h, 'height');
+          if (w <= 8 && hh <= 8) el.push({ t: 'circulo', x: rx + w / 2, y: ry + hh / 2, r: Math.max(w, hh) / 2, relleno: o.relleno });
+          else el.push({ t: 'linea', pts: [[rx, ry], [rx + w, ry], [rx + w, ry + hh], [rx, ry + hh]], cerrado: true, relleno: false, punteado: o.punteado });
+        } else if (tag === 'path') trayectoria(h.getAttribute('d'), x, y, o);
+        else if (tag === 'text') {
+          var anc = h.getAttribute('text-anchor') || cs.textAnchor;
+          el.push({ t: 'texto', x: n(h, 'x') + x, y: n(h, 'y') + y, texto: h.textContent, alinear: anc === 'middle' ? 'centro' : anc === 'end' ? 'der' : 'izq' });
+        }
+      });
+    }
+    recorrer(svg, -vb[0], -vb[1]);
+    return el.length ? { tipo: 'dibujo', ancho: vb[2], alto: vb[3], elementos: el } : null;
+  }
+  /** Junta los datos que se ven en la pestaña y el resultado `sec` para ReportePDF.generar. */
+  function juntarReporte(panel, sec) {
+    // fuera: el resultado, lo que no se ve y lo que no es dato del cálculo (el número del punto que se va a agregar)
+    var fuera = function (el) { return !!el.closest('.resultado, [data-fuera-del-reporte]') || !visible(el); };
+    var bloques = [{ tipo: 'seccion', texto: 'Datos' }];
+    var par = function (label) {
+      var c = label.querySelector('input,select,textarea');
+      return c ? [textoSinControles(label), valorDe(c)] : null;
+    };
+    var sueltos = { tipo: 'pares', titulo: '', pares: [] };
+    bloques.push(sueltos);
+    panel.querySelectorAll('label').forEach(function (l) {
+      if (fuera(l) || l.closest('fieldset') || l.closest('table')) return;
+      var p = par(l); if (p) sueltos.pares.push(p);
+    });
+    panel.querySelectorAll('fieldset').forEach(function (fs) {
+      if (fuera(fs) || (fs.parentElement && fs.parentElement.closest('fieldset'))) return;
+      var leg = fs.querySelector('legend'), titulo = leg ? limpiar(leg.textContent) : '';
+      var b = { tipo: 'pares', titulo: titulo, pares: [] };
+      fs.querySelectorAll('label').forEach(function (l) {
+        if (!visible(l) || l.closest('table')) return;
+        var p = par(l); if (p) b.pares.push(p);
+      });
+      if (b.pares.some(function (p) { return p[1]; })) bloques.push(b);
+      fs.querySelectorAll('table').forEach(function (t) {
+        if (visible(t)) bloques.push(tablaDe(t, b.pares.length ? '' : titulo));
+      });
+    });
+    panel.querySelectorAll('table').forEach(function (t) {
+      if (!fuera(t) && !t.closest('fieldset')) bloques.push(tablaDe(t, ''));
+    });
+
+    bloques.push({ tipo: 'seccion', texto: 'Resultado' });
+    var nota = sec.querySelector('.res-nota');
+    if (nota && visible(nota)) bloques.push({ tipo: 'nota', texto: nota.textContent, error: nota.classList.contains('warn-text') });
+    sec.querySelectorAll('.res-fila').forEach(function (f) {
+      bloques.push({ tipo: 'pares', fuerte: !f.classList.contains('sec'), pares: [].map.call(f.querySelectorAll('.stat'), function (s) {
+        var et = s.querySelector('.eyebrow'), b = s.querySelector('b');
+        if (!b) return [et ? et.textContent : '', ''];
+        var v = b.cloneNode(true);
+        v.querySelectorAll('small').forEach(function (x) { x.textContent = ' · ' + x.textContent; });
+        return [et ? limpiar(et.textContent) : '', limpiar(v.textContent)];
+      }) });
+    });
+    // primero las tablas (lo que se revisa), luego los dibujos
+    sec.querySelectorAll('table').forEach(function (t) { if (visible(t)) bloques.push(tablaDe(t, '')); });
+    sec.querySelectorAll('svg').forEach(function (s) {
+      if (!visible(s) || s.closest('button')) return;
+      var d = dibujoDe(s); if (d) bloques.push(d);
+    });
+    sec.querySelectorAll('p').forEach(function (p) {
+      if (p === nota || !visible(p) || p.closest('figure') || !limpiar(p.textContent)) return;
+      bloques.push({ tipo: 'nota', texto: p.textContent, error: p.classList.contains('warn-text') });
+    });
+
+    var hoy = new Date(), dos = function (v) { return (v < 10 ? '0' : '') + v; };
+    var tab = document.getElementById('tab-' + panel.id.replace(/^panel-/, ''));
+    var lib = B().libreta ? B().libreta() : {};
+    return {
+      calculo: tab ? tab.getAttribute('data-titulo') : 'Cálculo',
+      titulo: limpiar((sec.querySelector('.res-titulo') || {}).textContent),
+      fecha: hoy.getFullYear() + '-' + dos(hoy.getMonth() + 1) + '-' + dos(hoy.getDate()),
+      libreta: lib && !lib.ejemplo ? lib.nombre : '',
+      bloques: bloques
+    };
+  }
+  function nombreArchivo(t) {
+    return String(t || 'calculo').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'calculo';
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-reporte]');
+    if (!b) return;
+    var sec = b.closest('.resultado'), panel = b.closest('.calcbody');
+    if (!sec || !panel || !window.ReportePDF || !B().guardar) return;
+    try {
+      var rep = juntarReporte(panel, sec);
+      B().guardar('Memoria_' + nombreArchivo(rep.calculo) + (rep.libreta ? '_' + nombreArchivo(rep.libreta) : '') + '.pdf',
+        window.ReportePDF.generar(rep), 'application/pdf');
+    } catch (e) { aviso('No se pudo armar el PDF: ' + (e && e.message || e)); }
+  });
   /**
    * Croquis chico de un polígono (SVG) con nombres de vértices y flecha al Norte.
    * @param {{nombre, n, e}[]} v  @param {string} [pie] texto debajo del croquis
@@ -96,20 +287,62 @@
 
   /** Agrega un punto calculado a la libreta. Regresa true si se agregó. */
   function agregarALibreta(p) {
-    var id = String(p.p || '').trim();
-    if (!id) { aviso('Escribe el número del punto nuevo.'); return false; }
-    if (puntos().some(function (q) { return String(q.p) === id; })) { aviso('Ya existe el punto ' + id + ' en la libreta. Usa otro número.'); return false; }
-    if (!B().agregar) return false;
-    B().agregar({ p: id, n: p.n, e: p.e, z: Number.isFinite(p.z) ? p.z : null, d: p.d || '' });
-    aviso('Punto ' + id + ' agregado a la libreta');
-    return true;
+    if (!String(p.p || '').trim()) { aviso('Escribe el número del punto nuevo.'); return false; }
+    return !!agregarVarios([p]);
+  }
+  /**
+   * Agrega varios puntos calculados de una vez: un solo aviso y un solo "Deshacer". Los que no traen número (p) toman
+   * los que siguen al mayor de la libreta. Si algún número ya existe, no se agrega ninguno. Regresa los números o null.
+   * textoAviso: el aviso, o una función que lo arma con los números ya en la libreta.
+   */
+  function agregarVarios(lista, textoAviso) {
+    if (!B().agregar || !lista || !lista.length) return null;
+    var hay = Object.create(null); puntos().forEach(function (q) { hay[String(q.p)] = true; });
+    var sig = parseInt(siguienteNumero(), 10), choca = [];
+    var nuevos = lista.map(function (p) {
+      var id = String(p.p == null ? '' : p.p).trim();
+      if (!id) { while (hay[String(sig)]) sig++; id = String(sig++); }
+      if (hay[id]) choca.push(id);
+      hay[id] = true;
+      return { p: id, n: p.n, e: p.e, z: Number.isFinite(p.z) ? p.z : null, d: p.d || '' };
+    });
+    if (choca.length) {
+      aviso(choca.length === 1 ? 'Ya existe el punto ' + choca[0] + ' en la libreta. Usa otro número.'
+        : 'Ya existen en la libreta: ' + choca.slice(0, 5).join(', ') + (choca.length > 5 ? '…' : '') + '. Usa otros números.');
+      return null;
+    }
+    B().agregar(nuevos);
+    var ids = nuevos.map(function (p) { return p.p; });
+    var txt = typeof textoAviso === 'function' ? textoAviso(ids) : textoAviso || (ids.length === 1 ? 'Punto ' + ids[0] + ' agregado a la libreta'
+      : ids.length + ' puntos agregados a la libreta (' + ids[0] + ' a ' + ids[ids.length - 1] + ')');
+    if (B().aviso) B().aviso(txt, B().deshacer ? function () { B().deshacer(); } : null);
+    return ids;
+  }
+
+  /* ---------- "Del croquis": elegir el punto tocándolo en el croquis ---------- */
+  var eligiendo = null; // { tomar(p), cancelar() } del campo que está esperando un punto
+  document.addEventListener('bajada:seleccion', function (ev) {
+    if (!eligiendo || !ev.detail || !ev.detail.p) return;
+    ev.preventDefault(); // el croquis no lo marca: el punto va al cálculo
+    var e = eligiendo; eligiendo = null; e.tomar(ev.detail.p);
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && eligiendo) { var e = eligiendo; eligiendo = null; e.cancelar(); } });
+  // si abren otra pestaña de Cálculos, el punto ya no va al campo que quedó atrás
+  document.addEventListener('calc:abierto', function (ev) {
+    if (eligiendo && eligiendo.panel && eligiendo.panel.id !== 'panel-' + ev.detail) { var e = eligiendo; eligiendo = null; e.cancelar(true); }
+  });
+  function irA(el, alto) {
+    if (!el) return;
+    if (window.Movil && window.Movil.activo()) window.Movil.mostrar(el);
+    el.scrollIntoView({ block: alto ? 'start' : 'center', behavior: 'smooth' });
   }
 
   /* ---------- selector de punto: lista de la libreta + Norte/Este/(Elevación) ---------- */
 
   function campoPunto(id, titulo, conZ) {
     return '<fieldset><legend>' + titulo + '</legend>' +
-      '<div class="setup wide"><label>Punto de la libreta<select id="' + id + 'sel"></select></label></div>' +
+      '<div class="setup wide calc-elegir"><label>Punto de la libreta<select id="' + id + 'sel"></select></label>' +
+        '<button type="button" id="' + id + 'toc" title="Elegir el punto tocándolo en el croquis">Del croquis</button></div>' +
       '<div class="setup">' +
       '<label>Norte (Y)<input id="' + id + 'n" inputmode="decimal" placeholder="0.000"></label>' +
       '<label>Este (X)<input id="' + id + 'e" inputmode="decimal" placeholder="0.000"></label>' +
@@ -118,6 +351,35 @@
   }
 
   var MUCHOS_PUNTOS = 2000;
+
+  /**
+   * Opciones de un <select> de puntos por nombre (renglones de Estación libre y Transformación, bancos de Nivelación).
+   * Con libretas grandes solo va el elegido; la lista completa se arma al tocar el <select> (tres renglones con
+   * 150 000 puntos tardaban 12 s en abrir la pestaña). o: {primera: 'Elige…', conZ: solo los que tienen elevación}
+   */
+  function opcionNombre(p, elegido) {
+    var v = esc(p.p);
+    return '<option value="' + v + '"' + (String(p.p) === elegido ? ' selected' : '') + '>' + v + (p.d ? ' · ' + esc(p.d) : '') + '</option>';
+  }
+  function opcionesPorNombre(elegido, o, completa) {
+    o = o || {};
+    elegido = elegido == null ? '' : String(elegido);
+    var pts = puntos(), primera = esc(o.primera || 'Elige…');
+    if (o.conZ) pts = pts.filter(function (p) { return Number.isFinite(p.z); });
+    if (pts.length > MUCHOS_PUNTOS && !completa) {
+      var uno = elegido ? pts.filter(function (p) { return String(p.p) === elegido; })[0] : null;
+      return '<option value="" data-pendiente' + (o.conZ ? ' data-con-z' : '') + '>' + primera + '</option>' + (uno ? opcionNombre(uno, elegido) : '');
+    }
+    return '<option value="">' + primera + '</option>' + pts.map(function (p) { return opcionNombre(p, elegido); }).join('');
+  }
+  function completarLista(ev) {
+    var s = ev.target, op = s && s.tagName === 'SELECT' && s.options[0];
+    if (!op || !op.hasAttribute('data-pendiente')) return;
+    var v = s.value;
+    s.innerHTML = opcionesPorNombre(v, { primera: op.textContent, conZ: op.hasAttribute('data-con-z') }, true);
+    s.value = v;
+  }
+  ['pointerdown', 'focusin', 'keydown'].forEach(function (t) { document.addEventListener(t, completarLista, true); });
   /**
    * Para lo que se arma con toda la libreta (listas, planos): fn() corre al cambiar la libreta solo si la pestaña se ve;
    * si no, cuando se abra. Con libretas grandes, abrir un archivo no espera a pestañas que nadie está viendo.
@@ -148,7 +410,28 @@
       else { pts.forEach(function (p, i) { html += opcion(p, i); }); pendiente = false; }
       sel.innerHTML = html;
       sel.value = idx >= 0 ? String(idx) : '';
+      if (toc) toc.hidden = !pts.length;
     }
+    var toc = $('#' + id + 'toc');
+    function dejarDeElegir() { if (toc) toc.classList.remove('activo'); document.body.classList.remove('eligiendo-punto'); }
+    if (toc) toc.addEventListener('click', function () {
+      if (eligiendo && toc.classList.contains('activo')) { eligiendo = null; dejarDeElegir(); return; }
+      if (eligiendo) eligiendo.cancelar(true); // otro campo estaba esperando
+      var donde = (sel.closest('fieldset') && sel.closest('fieldset').querySelector('legend') || {}).textContent || 'el cálculo';
+      toc.classList.add('activo'); document.body.classList.add('eligiendo-punto');
+      eligiendo = {
+        panel: sel.closest('.calcbody'),
+        tomar: function (p) {
+          dejarDeElegir();
+          elegido = p; llenar(); mostrar(p); alCambiar();
+          irA(sel); sel.focus({ preventScroll: true });
+          aviso('Punto ' + p.p + ' → ' + donde.trim());
+        },
+        cancelar: function (quieto) { dejarDeElegir(); if (!quieto) irA(sel); }
+      };
+      aviso('Toca el punto en el croquis o en la libreta (Esc cancela)');
+      irA(document.getElementById('plot'));
+    });
     ['pointerdown', 'focus', 'keydown'].forEach(function (t) { sel.addEventListener(t, function () { if (pendiente) llenar(true); }); });
     // Se muestran TODOS los decimales del punto (no se redondea): los equipos Leica y otros
     // pueden mandar más de 3, y el cálculo debe usar exactamente lo que trae la libreta.
@@ -318,10 +601,9 @@
       '.calc-nav{transition:opacity .15s ease}' +
     '}' +
     // PC: Cálculos ocupa justo una ventana; el encabezado (ángulos) y el buscador no se van, y la lista y el
-    // cálculo se recorren cada uno por su lado. Al acercarse, la página se acomoda para que quepa entera.
+    // cálculo se recorren cada uno por su lado. Sin scroll-snap: jalaba la página de regreso a Cálculos al querer pasar a Exportar.
     '@media (min-width:1000px){' +
-      'html{scroll-snap-type:y proximity}' +
-      '#calc{scroll-snap-align:start;scroll-margin-top:8px;height:calc(100vh - 16px);min-height:560px;display:flex;flex-direction:column}' +
+      '#calc{scroll-margin-top:8px;height:calc(100vh - 16px);min-height:560px;display:flex;flex-direction:column}' +
       '#calc>.sec-head{flex:none}' +
       '.calc-layout{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}' +
       '.calc-nav{position:static;max-height:none;height:100%;overflow:auto;gap:10px;padding:12px}' +
@@ -478,7 +760,7 @@
       (info.desc ? '<small>' + esc(info.desc) + '</small>' : '') + '</span>' +
       '<svg class="calc-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
     var panel = document.createElement('div');
-    panel.className = 'calcbody';
+    panel.className = 'calcbody' + (SIN_REPORTE.indexOf(t.id) >= 0 ? ' sin-reporte' : '');
     panel.id = 'panel-' + t.id;
     panel.setAttribute('aria-labelledby', 'calcBarraTit');
     panel.hidden = true;
@@ -527,7 +809,7 @@
   window.CalcUI = {
     $: $, leerNumero: leerNumero, f3: f3, esc: esc, celda: celda, nota: nota, resultado: resultado, leido: leido,
     croquis: croquis, compartir: compartir, tomar: tomar,
-    puntos: puntos, copiar: copiar, aviso: aviso, siguienteNumero: siguienteNumero, agregarALibreta: agregarALibreta,
+    puntos: puntos, copiar: copiar, aviso: aviso, siguienteNumero: siguienteNumero, agregarALibreta: agregarALibreta, agregarVarios: agregarVarios, opcionesPorNombre: opcionesPorNombre, juntarReporte: juntarReporte,
     campoPunto: campoPunto, enlazarPunto: enlazarPunto, alCambiarLibreta: alCambiarLibreta, registrar: registrar
   };
 })();

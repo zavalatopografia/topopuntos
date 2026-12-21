@@ -36,7 +36,7 @@
         '</div>' +
       '</fieldset>' +
       '<div id="radRes" aria-live="polite"></div>' +
-      '<fieldset class="calc-wide" id="radAdd" hidden><legend>Agregar a la libreta</legend>' +
+      '<fieldset class="calc-wide" id="radAdd" data-fuera-del-reporte hidden><legend>Agregar a la libreta</legend>' +
         '<div class="setup"><label>Número de punto<input id="radNum" inputmode="numeric"></label>' +
         '<label>Descripción<input id="radDesc" placeholder="Ej. ESQ, POSTE, TN"></label></div>' +
         '<div class="actions" style="margin-top:10px"><button type="button" class="primary" id="radAgregar">Agregar a la libreta</button></div>' +

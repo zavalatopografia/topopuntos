@@ -150,7 +150,7 @@
           B().guardar(a.name, a.data, a.mime);
           return;
         }
-        var usados = {};
+        var usados = Object.create(null);
         return Promise.all(buenos.map(function (r) { return bytes(r.archivo.data).then(function (b) { return { nombre: nombreLibre(r.archivo.name, usados), datos: b }; }); }))
           .then(function (partes) {
             B().guardar('convertidos.zip', new Blob([window.XLSX.zip(partes)], { type: 'application/zip' }), 'application/zip');

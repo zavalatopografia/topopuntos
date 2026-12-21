@@ -64,7 +64,7 @@
    * @returns {{lista: string[], faltantes: string[]}}
    */
   function leerListaVertices(texto, nombres) {
-    var existe = {};
+    var existe = Object.create(null);
     (nombres || []).forEach(function (x) { existe[String(x)] = true; });
     var lista = [], faltantes = [];
     String(texto == null ? '' : texto).split(/[\s,;]+/).filter(Boolean).forEach(function (tok) {

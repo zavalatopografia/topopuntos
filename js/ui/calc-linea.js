@@ -67,7 +67,7 @@
           else el.value = v || '';
         });
       }
-      function porNombre() { var m = {}; U.puntos().forEach(function (p) { m[String(p.p)] = p; }); return m; }
+      function porNombre() { var m = Object.create(null); U.puntos().forEach(function (p) { m[String(p.p)] = p; }); return m; }
       function lista(texto) {
         var pts = porNombre(), r = C.cuadro.leerListaVertices(texto, Object.keys(pts));
         return { puntos: r.lista.map(function (k) { var p = pts[k]; return { nombre: k, n: p.n, e: p.e, z: p.z }; }), faltantes: r.faltantes };
@@ -200,8 +200,7 @@
         var existe = porNombre();
         var choca = ultimo.puntos.filter(function (p) { return existe[p.p]; }).map(function (p) { return p.p; });
         if (choca.length) { U.aviso('Ya existen en la libreta: ' + choca.slice(0, 5).join(', ') + (choca.length > 5 ? '…' : '') + '. Cambia el primer número.'); return; }
-        ultimo.puntos.forEach(function (p) { window.Bajada.agregar({ p: p.p, n: p.n, e: p.e, z: null, d: p.d }); });
-        U.aviso(ultimo.puntos.length + ' puntos agregados a la libreta');
+        if (!U.agregarVarios(ultimo.puntos.map(function (p) { return { p: p.p, n: p.n, e: p.e, z: null, d: p.d }; }))) return;
         $('#lnPrimero').value = ''; calcular();
       }
 

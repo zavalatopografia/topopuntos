@@ -16,6 +16,10 @@
 })(typeof self !== 'undefined' ? self : this, function (inversa) {
   'use strict';
 
+  // menor y mayor de una lista (Math.min.apply truena con listas de más de ~120 000 datos)
+  function menor(a) { var m = Infinity; for (var i = 0; i < a.length; i++) m = Math.min(m, a[i]); return m; }
+  function mayor(a) { var m = -Infinity; for (var i = 0; i < a.length; i++) m = Math.max(m, a[i]); return m; }
+
   /* puntos internos: {x: Este relativo, y: Norte relativo, nombre, nuevo, lado} */
   function areaFirmada(p) {
     var s = 0;
@@ -95,7 +99,7 @@
     var s = areaFirmada(p) > 0 ? 1 : -1;                    // antihorario: el interior queda a la izquierda
     var ux = (B.x - A.x) / L, uy = (B.y - A.y) / L, wx = -uy * s, wy = ux * s;  // normal hacia adentro
     var c0 = wx * A.x + wy * A.y;
-    var lejos = Math.max.apply(null, p.map(function (v) { return wx * v.x + wy * v.y - c0; }));
+    var lejos = mayor(p.map(function (v) { return wx * v.x + wy * v.y - c0; }));
     var area = function (dist) { return Math.abs(areaFirmada(recortar(p, wx, wy, c0 + dist))); };
     var dist = biseccion(area, 0, lejos, d.area);
     var p1 = recortar(p, wx, wy, c0 + dist), p2 = recortar(p, -wx, -wy, -(c0 + dist));

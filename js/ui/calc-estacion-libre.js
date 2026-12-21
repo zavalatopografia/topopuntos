@@ -54,11 +54,7 @@
     iniciar: function () {
       var ultimo = null;
 
-      function opciones(sel) {
-        return '<option value="">Elige…</option>' + U.puntos().map(function (p) {
-          var v = esc(p.p); return '<option value="' + v + '"' + (String(p.p) === sel ? ' selected' : '') + '>' + v + (p.d ? ' · ' + esc(p.d) : '') + '</option>';
-        }).join('');
-      }
+      function opciones(sel) { return U.opcionesPorNombre(sel, { primera: 'Elige…' }); }
       function filaHtml(f, i) {
         return '<tr><td><select data-c="p" aria-label="Punto visado">' + opciones(f.p) + '</select></td>' +
           '<td><input data-c="hz" value="' + esc(f.hz || '') + '" autocomplete="off" placeholder="0 00 00" aria-label="Lectura horizontal"></td>' +
@@ -101,7 +97,7 @@
         var trs = document.querySelectorAll('#elFilas tr');
         trs.forEach(function (tr) { var td = tr.querySelector('.tr-res'); td.textContent = ''; td.className = 'tr-res'; });
 
-        var porNombre = {}; U.puntos().forEach(function (p) { porNombre[String(p.p)] = p; });
+        var porNombre = Object.create(null); U.puntos().forEach(function (p) { porNombre[String(p.p)] = p; });
         var hr = U.leerNumero($('#elHr').value), hi = U.leerNumero($('#elHi').value);
         var obs = [], filasUsadas = [], problemas = [];
         leerFilas().forEach(function (f, i) {

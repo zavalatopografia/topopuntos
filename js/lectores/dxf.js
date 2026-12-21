@@ -44,7 +44,7 @@
     if (!textos.length || !puntos.length) return;
     // rejilla para buscar puntos cerca de un lugar sin recorrerlos todos
     var hMax = 0; textos.forEach(function (t) { if (t.h > hMax) hMax = t.h; });
-    var celda = Math.max(R * hMax, 1e-6), rejilla = {};
+    var celda = Math.max(R * hMax, 1e-6), rejilla = Object.create(null);
     function llave(i, j) { return i + ',' + j; }
     puntos.forEach(function (p, k) {
       var c = llave(Math.floor(p.e / celda), Math.floor(p.n / celda));
@@ -61,17 +61,33 @@
     var libreT = textos.map(function () { return true; }), libreP = puntos.map(function () { return true; });
     function dar(it, k) { puntos[k][campo] = textos[it].texto; libreT[it] = false; libreP[k] = false; }
 
-    // 1. desplazamiento común: se prueba el de cada texto con su punto más cercano (hasta 200 textos)
-    var paso = Math.max(1, Math.floor(textos.length / 200)), mejor = null, votosMejor = 0;
+    // 1. desplazamiento común: el de cada texto con su punto más cercano (hasta 200 textos). Los votos (cuántos textos
+    //    tienen un punto a ese desplazamiento) se cuentan solo para los 5 que más se repiten en la muestra: contarlos
+    //    para los 200 recorría todos los textos 200 veces (minutos con 150 000 puntos).
+    var paso = Math.max(1, Math.floor(textos.length / 200)), cands = [], indice = new Map();
+    puntos.forEach(function (p, k) { indice.set(p, k); });
+    function candidato(de, dn, tol) {
+      var igual = cands.filter(function (c) { return Math.abs(de - c.de) <= c.tol && Math.abs(dn - c.dn) <= c.tol; })[0];
+      if (igual) igual.veces++; else cands.push({ de: de, dn: dn, tol: tol, veces: 1 });
+    }
     for (var a = 0; a < textos.length; a += paso) {
       var t = textos[a], cand = cerca(t.e, t.n, R * t.h);
       if (!cand.length) continue;
-      cand.sort(function (x, y) { return Math.hypot(puntos[x].e - t.e, puntos[x].n - t.n) - Math.hypot(puntos[y].e - t.e, puntos[y].n - t.n); });
-      var de = t.e - puntos[cand[0]].e, dn = t.n - puntos[cand[0]].n, tol = Math.max(0.05 * t.h, 1e-4), votos = 0;
-      if (mejor && Math.abs(de - mejor.de) <= tol && Math.abs(dn - mejor.dn) <= tol) continue;
-      textos.forEach(function (u) { if (cerca(u.e - de, u.n - dn, tol).length) votos++; });
-      if (votos > votosMejor) { votosMejor = votos; mejor = { de: de, dn: dn, tol: tol }; }
+      var k0 = cand[0], d0 = Infinity, tol = Math.max(0.05 * t.h, 1e-4);
+      cand.forEach(function (k) { var d = Math.hypot(puntos[k].e - t.e, puntos[k].n - t.n); if (d < d0) { d0 = d; k0 = k; } });
+      // el POINT que va justo antes del texto en el archivo (CivilCAD y esta app escriben cada punto y luego sus textos):
+      // con puntos más juntos que la altura de la letra, el más cercano es el vecino y solo el orden dice cuál es
+      var kp = t.previo ? indice.get(t.previo) : undefined;
+      if (kp != null && cand.indexOf(kp) >= 0) candidato(t.e - puntos[kp].e, t.n - puntos[kp].n, tol);
+      if (kp !== k0) candidato(t.e - puntos[k0].e, t.n - puntos[k0].n, tol);
     }
+    cands.sort(function (x, y) { return y.veces - x.veces; });
+    var mejor = null, votosMejor = 0;
+    cands.slice(0, 5).forEach(function (c) {
+      var votos = 0;
+      textos.forEach(function (u) { if (cerca(u.e - c.de, u.n - c.dn, c.tol).length) votos++; });
+      if (votos > votosMejor) { votosMejor = votos; mejor = c; }
+    });
     if (mejor && votosMejor >= 2 && votosMejor * 2 >= textos.length) {
       textos.forEach(function (u, it) {
         var c = cerca(u.e - mejor.de, u.n - mejor.dn, mejor.tol).filter(function (k) { return libreP[k]; });
@@ -178,7 +194,7 @@
         txt: escala === 1 ? { n: String(y).trim(), e: String(x).trim(), z: Number.isFinite(zz) ? String(z).trim() : '' } : null };
     }
 
-    var pts = [], textos = [], vertices = [], lineas = [], puntosSueltos = 0, bloques = 0;
+    var pts = [], textos = [], vertices = [], lineas = [], puntosSueltos = 0, bloques = 0, ultimoPoint = null;
     function linea(e, vs, cerrada) { if (vs.length >= 2) lineas.push({ capa: capa(e), cerrada: !!cerrada, v: vs.map(function (q) { return { n: q.n, e: q.e, z: q.z }; }) }); }
     // arco de (x0, y0) a (x1, y1) con "bulge" b (tan de 1/4 del ángulo; positivo = antihorario), en tramos de ~5°
     function arcoBulge(a, b, bulge) {
@@ -200,7 +216,7 @@
     lista.forEach(function (e) {
       if (e.tipo === 'POINT') {
         var c = coord(e.pares, 10, 20, 30);
-        if (c) { c.capa = capa(e); c.origen = 'POINT'; pts.push(c); puntosSueltos++; }
+        if (c) { c.capa = capa(e); c.origen = 'POINT'; pts.push(c); puntosSueltos++; ultimoPoint = c; }
       } else if (e.tipo === 'INSERT') {
         var ci = coord(e.pares, 10, 20, 30);
         if (!ci) return;
@@ -218,7 +234,7 @@
         var txt = e.tipo === 'MTEXT'
           ? limpiarTexto(e.pares.filter(function (p) { return p[0] === 3 || p[0] === 1; }).map(function (p) { return p[1]; }).join(''))
           : limpiarTexto(valor(e.pares, 1) || '');
-        if (ct && txt) textos.push({ e: ct.e, n: ct.n, h: Number.isFinite(h) && h > 0 ? h * escala : 1, texto: txt, capa: capa(e) });
+        if (ct && txt) textos.push({ e: ct.e, n: ct.n, h: Number.isFinite(h) && h > 0 ? h * escala : 1, texto: txt, capa: capa(e), previo: ultimoPoint });
       } else if (e.tipo === 'LWPOLYLINE') {
         var elev = num(valor(e.pares, 38)), xs = [], cerrada = (parseInt(valor(e.pares, 70), 10) & 1) === 1;
         e.pares.forEach(function (p) {
@@ -231,7 +247,7 @@
         vsL.forEach(function (c, k) {
           trazo.push(c);
           var sig = vsL[k + 1] || (cerrada ? vsL[0] : null);
-          if (sig && c.bulge) trazo = trazo.concat(arcoBulge(c, sig, c.bulge));
+          if (sig && c.bulge) arcoBulge(c, sig, c.bulge).forEach(function (q) { trazo.push(q); });
         });
         if (cerrada && trazo.length) trazo.push(trazo[0]);
         linea(e, trazo, false);
@@ -256,7 +272,7 @@
     var nota = [];
     if (!pts.length && vertices.length) {
       // sin puntos ni bloques: los vértices de las líneas, sin repetir (a menos de 1 mm)
-      var vistos = {};
+      var vistos = Object.create(null);
       vertices.forEach(function (v) {
         var k = Math.round(v.e * 1000) + ',' + Math.round(v.n * 1000);
         if (vistos[k]) return;
@@ -278,7 +294,7 @@
     var conCota = sueltos.some(function (p) { return p.cotaTxt != null && Number.isFinite(cota(p.cotaTxt)); });
 
     // números para los que no tienen
-    var usados = {}, k = 1;
+    var usados = Object.create(null), k = 1;
     pts.forEach(function (p) { if (p.nombre != null) usados[p.nombre] = true; });
     var salida = pts.map(function (p) {
       var nombre = p.nombre;

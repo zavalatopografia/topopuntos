@@ -147,7 +147,12 @@
   }
   nav.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-vista]');
-    if (b) ir(b.getAttribute('data-vista'));
+    if (!b) return;
+    var v = valida(b.getAttribute('data-vista'));
+    if (v === actual || !window.Movimiento) { ir(v); return; }
+    // la parte nueva entra del lado donde está su botón (js/ui/movimiento.js)
+    var orden = PARTES.map(function (p) { return p.id; });
+    window.Movimiento.transicion(function () { ir(v); }, orden.indexOf(v) > orden.indexOf(actual) ? 'adelante' : 'atras');
   });
 
   /** La parte de la app donde está un elemento (para el tutorial y para ir a algo que está en otra parte). */

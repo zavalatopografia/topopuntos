@@ -97,6 +97,13 @@
     var doc = {
       ancho: W, alto: H,
       pagina: function () { ops = []; paginas.push(ops); return doc; },
+      /** Cuántas hojas lleva el documento. */
+      hojas: function () { return paginas.length; },
+      /** Vuelve a dibujar en la hoja n (1 = la primera); sirve para poner "Hoja n de N" al final. */
+      irAHoja: function (n) {
+        if (!(n >= 1 && n <= paginas.length)) throw new Error('No existe la hoja ' + n + '.');
+        ops = paginas[n - 1]; return doc;
+      },
       texto: function (x, yy, txt, o) {
         necesitaPagina(); o = o || {};
         var f = FUENTES[o.fuente] ? o.fuente : 'Helvetica', t = o.tam || 10;

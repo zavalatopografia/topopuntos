@@ -90,7 +90,7 @@
     if (ss) { var re = /<(?:\w+:)?si>([\s\S]*?)<\/(?:\w+:)?si>/g, m; while ((m = re.exec(ss))) compartidos.push(textos(m[1])); }
     // hojas en el orden del libro (workbook.xml + sus relaciones), y si algo falta, las que haya
     var hojas = [], wb = await zip.texto('xl/workbook.xml') || '', rels = await zip.texto('xl/_rels/workbook.xml.rels') || '';
-    var destinos = {}, mr, reR = /<Relationship\b([^>]*)\/?>/g;
+    var destinos = Object.create(null), mr, reR = /<Relationship\b([^>]*)\/?>/g;
     while ((mr = reR.exec(rels))) destinos[atributo(mr[1], 'Id')] = atributo(mr[1], 'Target');
     var ms, reS = /<(?:\w+:)?sheet\b([^>]*)\/?>/g;
     while ((ms = reS.exec(wb))) {

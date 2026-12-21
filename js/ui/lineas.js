@@ -57,7 +57,7 @@
 
   function pintarCodigos() {
     var caja = $('#lnCodigos');
-    var r = calcular(puntos()), lineasPor = {};
+    var r = calcular(puntos()), lineasPor = Object.create(null);
     r.lineas.forEach(function (l) { lineasPor[l.codigo] = (lineasPor[l.codigo] || 0) + 1; });
     if (!r.codigos.length) { caja.innerHTML = '<p class="hint">Todavía no hay puntos con descripción.</p>'; return; }
     caja.innerHTML = '<p class="hint" style="margin-top:10px">Desmarca los códigos que no deben unirse (por ejemplo, terreno natural):</p>' +

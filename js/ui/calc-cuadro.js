@@ -72,7 +72,7 @@
           if (!pol) return { error: 'Calcula primero una poligonal en la pestaña Poligonal.' };
           return { vertices: pol.vertices, leido: 'Vértices de la poligonal compensada por ' + ({ brujula: 'brújula', transito: 'tránsito', mc: 'mínimos cuadrados' }[pol.metodo] || pol.metodo) + ': ' + pol.vertices.map(function (v) { return v.nombre; }).join(', ') };
         }
-        var pts = U.puntos(), porNombre = {};
+        var pts = U.puntos(), porNombre = Object.create(null);
         pts.forEach(function (p) { porNombre[String(p.p)] = p; });
         var r = C.cuadro.leerListaVertices($('#cuLista').value, Object.keys(porNombre));
         var leido = r.lista.length ? 'Vértices: ' + r.lista.join(', ') : '';

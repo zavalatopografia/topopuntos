@@ -68,7 +68,7 @@
           if (!pol) return { error: 'Calcula primero una poligonal en la pestaña Poligonal.' };
           return { vertices: pol.vertices.map(function (v) { return { nombre: v.nombre, n: v.n, e: v.e }; }) };
         }
-        var pts = U.puntos(), porNombre = {};
+        var pts = U.puntos(), porNombre = Object.create(null);
         pts.forEach(function (p) { porNombre[String(p.p)] = p; });
         var r = C.cuadro.leerListaVertices($('#dvLista').value, Object.keys(porNombre));
         if (r.faltantes.length) return { error: 'No están en la libreta: ' + r.faltantes.join(', ') + '.' };
@@ -165,13 +165,12 @@
         var faltan = r.nuevos.filter(function (p) { return !p.enLibreta; });
         $('#dvAgregar').hidden = !faltan.length;
         $('#dvAgregar').addEventListener('click', function () {
-          var pendientes = faltan.map(function (p) { return { n: p.n, e: p.e }; }), agregados = 0;
+          var pendientes = faltan.map(function (p) { return { n: p.n, e: p.e, z: null, d: 'DIVISION' }; });
           // al agregar, la libreta avisa y esta pestaña se recalcula sola: los puntos ya salen con su número
-          pendientes.forEach(function (p) {
-            if (U.agregarALibreta({ p: U.siguienteNumero(), n: p.n, e: p.e, z: null, d: 'DIVISION' })) agregados++;
+          U.agregarVarios(pendientes, function (ids) {
+            return ids.length + ' puntos agregados' + (actual ? '. Para el cuadro de cada parte usa: ' +
+              actual.r.parte1.vertices.map(nombreDe).join(', ') + '  y  ' + actual.r.parte2.vertices.map(nombreDe).join(', ') : '');
           });
-          if (actual) U.aviso(agregados + ' puntos agregados. Para el cuadro de cada parte usa: ' +
-            actual.r.parte1.vertices.map(nombreDe).join(', ') + '  y  ' + actual.r.parte2.vertices.map(nombreDe).join(', '));
         });
       }
 

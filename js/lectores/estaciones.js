@@ -39,7 +39,7 @@
   /* ---------- Carlson RW5 ---------- */
   function esRw5(lineas) { return lineas.some(function (l) { return /^(SP|OC),(PN|OP)|^(--)?GS,PN/i.test(l.trim()); }); }
   function rw5(lineas) {
-    var porNombre = {}, orden = [], unidad = null, otros = 0;
+    var porNombre = Object.create(null), orden = [], unidad = null, otros = 0;
     lineas.forEach(function (linea) {
       var t0 = linea.trim();
       if (/^--GS,PN/i.test(t0)) t0 = t0.slice(2);   // coordenadas de cuadrícula de un punto GNSS (comentario en el RW5)
@@ -124,7 +124,7 @@
     if (!pts.length) {
       // sin Reductions: los registros de punto que no estén borrados (el último con el mismo nombre)
       fuente = 'PointRecord';
-      var porNombre = {}, orden = [];
+      var porNombre = Object.create(null), orden = [];
       bloques(xml, 'PointRecord').forEach(function (b) {
         if (/^true$/i.test(texto(etiqueta(b, 'Deleted')))) return;
         var p = deBloque(b, 'Grid') || deBloque(b, 'ComputedGrid');

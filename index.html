@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Solo se ejecuta el código de la app (scripts/csp.js pone la huella del código de abajo; npm test lo hace solo) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-u0LNTXrBBKEpx90vjMUK6YIbnyfg+35G2BjJQ4gE2MM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1GgCQsQH86rq4Aoq4oqbiwTXX+AhzQFjCGH4N8U97aE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TopoPuntos: puntos de estación total a Excel, AutoCAD y Civil 3D</title>
 <!-- Para buscadores y para la vista previa al compartir el enlace (WhatsApp, Facebook). La dirección, la imagen y los
@@ -22,7 +22,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="TopoPuntos: croquis de un deslinde y el lema de la app">
 <meta name="twitter:image" content="https://zavalatopografia.github.io/topopuntos/img/compartir.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"TopoPuntos","url":"https://zavalatopografia.github.io/topopuntos/","image":"https://zavalatopografia.github.io/topopuntos/img/compartir.png","description":"App gratuita de topografía: baja los puntos de la estación total a Excel, AutoCAD, Civil 3D y KML, con croquis, cálculos COGO y cuadro de construcción. Funciona sin internet.","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android, navegador web","softwareVersion":"1.4.0","inLanguage":"es","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"Zavala Topografía","url":"https://zavalatopografia.com.mx"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"TopoPuntos","url":"https://zavalatopografia.github.io/topopuntos/","image":"https://zavalatopografia.github.io/topopuntos/img/compartir.png","description":"App gratuita de topografía: baja los puntos de la estación total a Excel, AutoCAD, Civil 3D y KML, con croquis, cálculos COGO y cuadro de construcción. Funciona sin internet.","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android, navegador web","softwareVersion":"1.5.0","inLanguage":"es","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"Zavala Topografía","url":"https://zavalatopografia.com.mx"}}</script>
 <meta name="theme-color" content="#0E2747">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -238,6 +238,9 @@ code{font-family:var(--mono);font-size:.85em}
 .calc legend{font-family:var(--display);font-weight:700;font-size:1.1rem;padding:0 4px}
 .calc .setup{margin-top:6px}
 .calc .setup.wide{grid-template-columns:1fr}
+.calc .setup.calc-elegir{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.calc-elegir button{min-height:40px;padding:0 12px}.calc-elegir button.activo{border-color:var(--hot);background:var(--hot-soft)}
+body.eligiendo-punto #plot{cursor:crosshair}
 .calc-res{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;background:transparent;border:0;border-radius:0}
 .calc-res .stat{border:1px solid var(--line);border-radius:8px}
 .calc-res .stat.big b{font-size:1.25rem;white-space:nowrap;overflow-wrap:normal}
@@ -253,6 +256,7 @@ code{font-family:var(--mono);font-size:.85em}
 .res-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .res-titulo{font:600 .74rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--res)}
 .res-head button{min-height:32px;padding:4px 12px;font-size:.85rem}
+.res-botones{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sin-reporte [data-reporte]{display:none}
 .resultado .res-nota{margin:0;font-size:.85rem;color:var(--res-strong)}
 .resultado .res-nota.warn-text{color:var(--danger)}
 .res-fila{display:flex;flex-wrap:wrap;row-gap:8px}
@@ -769,8 +773,8 @@ function juntarLandxml(a,b,unidadB){
 
 /* ---------- load ---------- */
 /* Lee el texto y lo pone en "state" (sin guardar ni dibujar). */
-function prepararCarga(text, name, isSample){
-  const r=parseText(text);
+function prepararCarga(text, name, isSample, leido){
+  const r=leido||parseText(text); // leido: lo que ya se leyó al revisar el archivo (así no se lee dos veces)
   state.name=name||'texto pegado'; state.sel=null; filasMax=MAS_FILAS; state.order='auto'; state.sample=!!isSample; state.ambiguous=false;
   state.unidad=r.unidad||'m';
   state.campo=r.campo||null; // libreta de campo (ángulos y distancias) para volver a calcular en Cálculos
@@ -782,8 +786,8 @@ function prepararCarga(text, name, isSample){
   state.avisoUnidad = r.fmt!=='delim' && (state.pts.length||state.landxml) && (r.unidad==null || r.piesSinTipo)
     ? (r.avisoUnidad || (r.piesSinTipo ? 'El archivo viene en pies pero no dice si son internacionales o de EE. UU.: revisa "Unidades".' : 'El archivo no dice su unidad: se tomó en metros. Si viene en pies, cámbialo en "Unidades".')) : '';
 }
-function load(text, name, isSample){
-  prepararCarga(text, name, isSample);
+function load(text, name, isSample, leido){
+  prepararCarga(text, name, isSample, leido);
   save(); render();
   if(!state.pts.length&&state.landxml) toast(state.note||'LandXML leído');
   else if(!state.pts.length&&state.campo) toast('La libreta de campo se leyó, pero faltan datos para calcular los puntos: '+(state.note||'revísala en Cálculos → Libreta de campo'));
@@ -816,8 +820,8 @@ function agregarTexto(text,name){
 /* Abrir un archivo: si ya hay puntos (que no son el ejemplo), se pregunta dónde ponerlo (js/ui/trabajos.js). */
 async function decidirYCargar(text,name){
   // un DWG o un DXF binario: se avisa qué hacer y no se toca la libreta
-  const previo=window.LECTORES&&window.LECTORES.leer(text);
-  if(previo&&previo.aviso&&!(previo.pts&&previo.pts.length)){ toast(previo.aviso); return; }
+  const previo=parseText(text);
+  if(previo.aviso&&!(previo.pts&&previo.pts.length)){ toast(previo.aviso); return; }
   let modo='reemplazar';
   if((state.pts.length||state.landxml) && !state.sample && window.Trabajos && window.Trabajos.preguntar) modo=await window.Trabajos.preguntar(name);
   if(modo==='nuevo'){
@@ -826,7 +830,7 @@ async function decidirYCargar(text,name){
     window.Trabajos.nuevoConLibreta(r.json,name,r.puntos); return;
   }
   if(modo==='agregar'){ agregarTexto(text,name); jump(); return; }
-  if(modo==='reemplazar'){ load(text,name); jump(); }
+  if(modo==='reemplazar'){ load(text,name,false,previo); jump(); }
 }
 /* El texto de un archivo: en UTF-8 si lo es; si no, en Windows-1252 ("ANSI", como guardan muchas estaciones y el Bloc de notas
    viejo), para que la ñ y los acentos no salgan como �. También UTF-16 (con su marca al inicio). */
@@ -1037,6 +1041,8 @@ function ajustarVista(){ vista.k=1; vista.cx=null; vista.movida=false; renderPlo
 $('#plot').addEventListener('dblclick',ev=>{ ev.preventDefault(); ajustarVista(); });
 $('#ajustarVista').onclick=ajustarVista;
 function select(i,scroll){
+  // "Elegir en el croquis" de Cálculos (CalcUI.enlazarPunto) lo cancela para tomar el punto sin marcarlo
+  if(!document.dispatchEvent(new CustomEvent('bajada:seleccion',{detail:{i:i,p:state.pts[i]},cancelable:true}))) return;
   state.sel=(state.sel===i)?null:i; renderPlot();
   if(state.sel!=null && !document.querySelector('#tbody tr[data-i="'+state.sel+'"]')) renderTable(); // estaba entre las filas que no se muestran
   document.querySelectorAll('#tbody tr').forEach(tr=>tr.classList.toggle('sel', +tr.dataset.i===state.sel));
@@ -1361,7 +1367,7 @@ function dxfText(){
     if(p.d) t('DESCRIPCION',p.e+h*0.6,p.n-h*1.4,z,p.d);
     if(p.z!=null) t('ELEVACION',p.e+h*0.6,p.n-(p.d?h*3.2:h*1.4),z,f3(p.z));
   });
-  if(window.Lineas) Array.prototype.push.apply(L,window.Lineas.dxf(P)); // polilíneas por código, una capa por código
+  if(window.Lineas) for(const x of window.Lineas.dxf(P)) L.push(x); // polilíneas por código, una capa por código (push.apply truena con muchas)
   // las líneas del dibujo que se abrió (DXF), en su misma capa. POLYLINE/VERTEX/SEQEND como el resto del archivo (DXF R12):
   // LWPOLYLINE no existe en R12 y hay programas que no abren el archivo. Si las líneas traen elevación, salen en 3D.
   (state.dibujo||[]).forEach(l=>{
@@ -1389,7 +1395,7 @@ window.Bajada={
   // nombre del archivo abierto y si es el ejemplo del tutorial (sin leer toda la libreta guardada)
   libreta:()=>({nombre:state.name||'', ejemplo:!!state.sample}),
   copiar:(txt,msg)=>copyText(txt,msg),
-  aviso:msg=>toast(msg),
+  aviso:(msg,undo)=>toast(msg,undo),
   cargarTexto:(texto,nombre,esEjemplo)=>load(texto,nombre,esEjemplo),
   /* Convertir un archivo a otro formato sin tocar la libreta abierta (js/ui/convertir.js). Los números salen como vienen en el
      archivo (todos sus decimales, en su misma unidad), salvo que op diga otra cosa. Regresa {archivo:{name,data,mime}|null,
@@ -1399,9 +1405,9 @@ window.Bajada={
     op=op||{};
     const antes={}, sel=state.sel, vistaAntes=Object.assign({},vista); CAMPOS_LIBRETA.forEach(k=>{ antes[k]=state[k]; });
     try{
-      const previo=window.LECTORES&&window.LECTORES.leer(texto);
-      if(previo&&previo.aviso&&!(previo.pts&&previo.pts.length)) return {archivo:null,puntos:0,lineas:0,fmt:previo.fmt,aviso:previo.aviso};
-      prepararCarga(texto,nombre,false);
+      const previo=parseText(texto);
+      if(previo.aviso&&!(previo.pts&&previo.pts.length)) return {archivo:null,puntos:0,lineas:0,fmt:previo.fmt,aviso:previo.aviso};
+      prepararCarga(texto,nombre,false,previo);
       if(op.orden&&state.rows){ state.order=op.orden; buildFromRows(); }
       const r={archivo:null,puntos:state.pts.length,lineas:(state.dibujo||[]).length,fmt:state.fmt,unidad:state.unidad,aviso:state.avisoUnidad||'',orden:state.usedOrder||'',ambiguo:!!state.ambiguous};
       if(!state.pts.length){ r.aviso=state.landxml?'Ese LandXML no trae puntos: no hay qué convertir.':'No encontré coordenadas en ese archivo.'; return r; }
@@ -1438,9 +1444,11 @@ window.Bajada={
     state.campo=campo; state.pts=pts; if(nota!=null) state.note=nota; state.sel=null; state.rows=null; aplicarUnidad(true);
     save(); render(); toast(aviso||'Libreta recalculada', ()=>deshacer());
   },
+  // uno o una lista: varios entran juntos, así un solo "Deshacer" los quita
   agregar:p=>{
+    const lista=Array.isArray(p)?p:[p]; if(!lista.length) return;
     if(state.sample || !state.name){ state.sample=false; state.name=state.name||'Puntos calculados'; state.fmt=state.fmt||'Cálculos'; }
-    state.pts.push(p); state.sel=state.pts.length-1; save(); render();
+    state.pts=state.pts.concat(lista); state.sel=state.pts.length-1; save(); render(); // concat: push(...) truena con listas enormes
   }
 };
 
@@ -1524,6 +1532,7 @@ if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.s
 <script src="js/ui/calc-perfiles.js"></script>
 <script src="js/ui/calc-division.js"></script>
 <script src="js/ui/cuadro-pdf.js"></script>
+<script src="js/ui/reporte-pdf.js"></script>
 <script src="js/ui/calc-cuadro.js"></script>
 <script src="js/ui/plano-hoja.js"></script>
 <script src="js/ui/calc-plano.js"></script>
@@ -1537,5 +1546,6 @@ if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.s
 <script src="js/ui/descargar.js"></script>
 <script src="js/ui/novedades.js"></script>
 <script src="js/ui/velo.js"></script>
+<script src="js/ui/movimiento.js"></script>
 </body>
 </html>

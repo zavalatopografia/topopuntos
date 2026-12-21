@@ -138,7 +138,7 @@
         try { r = L().procesar(registrosCon(op.vertical), op); }
         catch (e) { $('#lcRes').innerHTML = U.nota(esc(e.message), true); return; }
         // para estaciones sin coordenadas, guardar solo las completas
-        var est = {};
+        var est = Object.create(null);
         Object.keys(usuario).forEach(function (p) { if (Number.isFinite(usuario[p].n) && Number.isFinite(usuario[p].e)) est[p] = usuario[p]; });
         op.estaciones = est;
         if (!sinPintarEstaciones) pintarEstaciones(r);

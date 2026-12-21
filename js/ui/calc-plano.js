@@ -71,7 +71,7 @@
         try { localStorage.setItem(CLAVE, JSON.stringify(d)); } catch (e) { /* sin espacio */ }
       }
       function marcas() {
-        var m = {};
+        var m = Object.create(null);
         $('#plMarcas').querySelectorAll('input').forEach(function (c) { m[c.dataset.m] = c.checked; });
         return m;
       }
@@ -89,7 +89,7 @@
           if (!pol) return { error: 'Calcula primero una poligonal en la pestaña Poligonal.' };
           return { vertices: pol.vertices, leido: 'Vértices de la poligonal compensada: ' + pol.vertices.map(function (v) { return v.nombre; }).join(', ') };
         }
-        var porNombre = {};
+        var porNombre = Object.create(null);
         pts.forEach(function (p) { porNombre[String(p.p)] = p; });
         var r = C.cuadro.leerListaVertices($('#plLista').value, Object.keys(porNombre));
         var leido = r.lista.length ? 'Vértices: ' + r.lista.join(', ') : '';

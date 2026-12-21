@@ -71,7 +71,7 @@
       function puntosDe(texto) {
         var todos = U.puntos();
         if (!String(texto || '').trim()) return { puntos: todos, faltantes: [] };
-        var porNombre = {}; todos.forEach(function (p) { porNombre[String(p.p)] = p; });
+        var porNombre = Object.create(null); todos.forEach(function (p) { porNombre[String(p.p)] = p; });
         var r = C.cuadro.leerListaVertices(texto, Object.keys(porNombre));
         return { puntos: r.lista.map(function (k) { return porNombre[k]; }), faltantes: r.faltantes };
       }
@@ -155,7 +155,7 @@
         var quiebres = [], conCodigos = $('#supQuiebre').value === 'codigos';
         $('#supCodigos').innerHTML = '';
         if (conCodigos && !delArchivo && window.Lineas && window.Lineas.todas) {
-          var libreta = U.puntos(), pos = new Map(), lineas = window.Lineas.todas(libreta), porCodigo = {};
+          var libreta = U.puntos(), pos = new Map(), lineas = window.Lineas.todas(libreta), porCodigo = Object.create(null);
           lineas.forEach(function (l) { porCodigo[l.codigo] = (porCodigo[l.codigo] || 0) + 1; });
           $('#supCodigos').innerHTML = Object.keys(porCodigo).map(function (c) {
             return '<label class="inline"><input type="checkbox" data-cod="' + esc(c) + '"' + (fuera.indexOf(c) < 0 ? ' checked' : '') + '> ' +

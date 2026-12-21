@@ -34,7 +34,17 @@
       nota: 'Permite «instalar apps desconocidas» cuando lo pida. Las versiones nuevas se instalan encima sin perder tus trabajos.' },
   ];
 
-  function enlace(archivo) { return 'https://github.com/' + REPO + '/releases/latest/download/' + archivo; }
+  // si el de Mac de esta versión no se pudo armar, su entrada de js/datos/novedades.js dice cuál es el último que hay (mac)
+  function macVieja() { var N = window.DATOS && window.DATOS.novedades; return (N && N.lista[0].mac) || ''; }
+  function enlace(archivo) {
+    var v = archivo === 'TopoPuntos-Mac.dmg' ? macVieja() : '';
+    return 'https://github.com/' + REPO + '/releases/' + (v ? 'download/v' + v : 'latest/download') + '/' + archivo;
+  }
+  function avisoVieja(a) {
+    var v = a.sis === 'mac' ? macVieja() : '';
+    return v ? '<p class="hint"><b>Es una versión anterior: ' + esc(v) + '.</b> La más nueva es la ' + esc(window.DATOS.novedades.VERSION) +
+      ', que todavía no está para Mac; en esta página sí la puedes usar.</p>' : '';
+  }
   function sistema() {
     var ua = navigator.userAgent || '';
     if (/Android/i.test(ua)) return 'android';
@@ -79,7 +89,7 @@
     var filas = ARCHIVOS.map(function (a) {
       return '<div class="desc-fila' + (a.sis === tuyo ? ' tuyo' : '') + '"><div><b>' + esc(a.nombre) + '</b> <span class="desc-det">' + esc(a.detalle) + '</span></div>' +
         '<a class="btn' + (a.sis === tuyo ? ' primary' : '') + '" data-internet href="' + esc(enlace(a.archivo)) + '" download>Descargar</a>' +
-        '<p class="hint">' + esc(a.nota) + '</p></div>';
+        avisoVieja(a) + '<p class="hint">' + esc(a.nota) + '</p></div>';
     }).join('');
     var ios = '<div class="desc-fila' + (tuyo === 'ios' ? ' tuyo' : '') + '"><div><b>iPhone y iPad</b> <span class="desc-det">Safari</span></div><span></span>' +
       '<p class="hint">Apple solo deja instalar desde su tienda. Usa esta misma página: toca Compartir → «Agregar a inicio». Queda como app y funciona sin internet.</p></div>';

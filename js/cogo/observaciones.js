@@ -134,8 +134,8 @@
     var opDist = { k: Number.isFinite(op.k) ? op.k : null, escala: op.escala, metrosPorUnidad: op.metrosPorUnidad };
     var usuario = op.estaciones || {};
 
-    var conocidos = {};   // nombre → {n, e, z, fijo}: control (fijo) o calculado
-    var orden = [], deArchivo = {}, calculados = {}, equipo = {};
+    var conocidos = Object.create(null);   // nombre → {n, e, z, fijo}: control (fijo) o calculado
+    var orden = [], deArchivo = Object.create(null), calculados = Object.create(null), equipo = Object.create(null);
     var estaciones = [], comprobaciones = [], avisos = [];
     var omitidas = { sinEstacion: 0, sinDistancia: 0, sinNumero: 0, sinAngulo: 0 };
     var est = null, apActual = null, sinAp = false, sinAi = false, sinZ = false;

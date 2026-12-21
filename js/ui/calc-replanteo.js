@@ -64,7 +64,7 @@
         vivo.i = d.actual > 0 ? d.actual : 0;
       }
       function lista(texto) {
-        var todos = U.puntos(), por = {};
+        var todos = U.puntos(), por = Object.create(null);
         todos.forEach(function (p) { por[String(p.p)] = p; });
         var r = C.cuadro.leerListaVertices(texto, Object.keys(por));
         return { puntos: r.lista.map(function (k) { return por[k]; }), faltantes: r.faltantes };

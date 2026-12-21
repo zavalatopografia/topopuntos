@@ -64,11 +64,7 @@
       }
 
       /* ---------- filas de puntos de control ---------- */
-      function opciones(sel) {
-        return '<option value="">Elige…</option>' + U.puntos().map(function (p) {
-          var v = esc(p.p); return '<option value="' + v + '"' + (String(p.p) === sel ? ' selected' : '') + '>' + v + (p.d ? ' · ' + esc(p.d) : '') + '</option>';
-        }).join('');
-      }
+      function opciones(sel) { return U.opcionesPorNombre(sel, { primera: 'Elige…' }); }
       function filaHtml(f, i) {
         return '<tr data-i="' + i + '"><td><select data-c="p">' + opciones(f.p) + '</select></td>' +
           '<td><input data-c="n" inputmode="decimal" value="' + esc(f.n || '') + '" placeholder="0.000"></td>' +
@@ -89,7 +85,7 @@
         var caja = $('#trRes');
         caja.innerHTML = ''; ultimo = null;
         document.querySelectorAll('#trFilas .tr-res').forEach(function (td) { td.textContent = ''; td.className = 'tr-res'; });
-        var porNombre = {};
+        var porNombre = Object.create(null);
         U.puntos().forEach(function (p) { porNombre[String(p.p)] = p; });
         var filas = leerFilas(), pares = [], trs = document.querySelectorAll('#trFilas tr'), indices = [];
         filas.forEach(function (f, i) {

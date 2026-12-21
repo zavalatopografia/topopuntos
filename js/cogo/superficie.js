@@ -48,7 +48,7 @@
     });
     // duplicados en planta (a menos de 1 mm): se queda el primero
     var orden = pts.map(function (_, i) { return i; }).sort(function (a, b) { return pts[a].x - pts[b].x || pts[a].y - pts[b].y; });
-    var quitar = {}, duplicados = [];
+    var quitar = Object.create(null), duplicados = [];
     for (var a = 0; a < orden.length; a++) {
       var ia = orden[a];
       if (quitar[ia]) continue;
@@ -68,7 +68,7 @@
     // líneas de quiebre: listas de índices de "puntos" (los que no entraron a la superficie se omiten)
     var quiebres = { segmentos: 0, cruces: [], aristas: [], omitidos: 0 };
     if (op.quiebres && op.quiebres.length) {
-      var mapa = {}, segs = [];
+      var mapa = Object.create(null), segs = [];
       pts.forEach(function (p, i) { mapa[p.origen] = i; });
       op.quiebres.forEach(function (l) {
         for (var k = 0; k + 1 < l.length; k++) {
@@ -101,11 +101,11 @@
    * @returns lo mismo que triangular(), más omitidas: caras que no se pudieron usar (punto que no existe o sin área)
    */
   function desdeTin(puntos, caras) {
-    var porId = {};
+    var porId = Object.create(null);
     (puntos || []).forEach(function (p) {
       if (p && Number.isFinite(p.n) && Number.isFinite(p.e) && Number.isFinite(p.z)) porId[String(p.id)] = p;
     });
-    var pts = [], indice = {}, tri = [], omitidas = 0, o = null;
+    var pts = [], indice = Object.create(null), tri = [], omitidas = 0, o = null;
     function idx(id) {
       var k = String(id);
       if (indice[k] != null) return indice[k];
@@ -166,7 +166,7 @@
         }
       }
       // las aristas que se repiten son interiores al hueco: se quitan
-      var cuenta = {};
+      var cuenta = Object.create(null);
       for (var q = 0; q < aristas.length; q += 2) {
         var clave = aristas[q] < aristas[q + 1] ? aristas[q] + ',' + aristas[q + 1] : aristas[q + 1] + ',' + aristas[q];
         cuenta[clave] = (cuenta[clave] || 0) + 1;
@@ -198,10 +198,10 @@
 
   function rellenarOrilla(V, tri, dmax) {
     var eps = 1e-12 * dmax * dmax;
-    var dirigidas = {};
+    var dirigidas = Object.create(null);
     tri.forEach(function (t) { for (var q = 0; q < 3; q++) dirigidas[t[q] + ',' + t[(q + 1) % 3]] = true; });
     // orilla: aristas sin gemela en sentido contrario (recorren el borde en sentido antihorario)
-    var sig = {}, ant = {};
+    var sig = Object.create(null), ant = Object.create(null);
     tri.forEach(function (t) {
       for (var q = 0; q < 3; q++) {
         var a = t[q], b = t[(q + 1) % 3];
@@ -238,7 +238,7 @@
 
   /** Triángulos con sus aristas, para voltear aristas (Lawson) e insertar líneas de quiebre. */
   function malla(V, tri) {
-    var porArista = {};
+    var porArista = Object.create(null);
     function clave(a, b) { return a < b ? a + ',' + b : b + ',' + a; }
     function poner(i) { var t = tri[i]; for (var q = 0; q < 3; q++) { var k = clave(t[q], t[(q + 1) % 3]); (porArista[k] = porArista[k] || []).push(i); } }
     function quitar(i) { var t = tri[i]; for (var q = 0; q < 3; q++) { var l = porArista[clave(t[q], t[(q + 1) % 3])]; l.splice(l.indexOf(i), 1); } }
@@ -281,7 +281,7 @@
    * se omite y se reporta.
    */
   function restringir(V, tri, segmentos, dmax) {
-    var m = malla(V, tri), fijas = {}, epsC = 1e-10 * dmax * dmax * dmax * dmax, eps = 1e-12 * dmax * dmax;
+    var m = malla(V, tri), fijas = Object.create(null), epsC = 1e-10 * dmax * dmax * dmax * dmax, eps = 1e-12 * dmax * dmax;
     var res = { segmentos: 0, cruces: [], aristas: [] };
     function cruzaPropio(a, b, u, v) {
       var o1 = cruz(V, a, b, u), o2 = cruz(V, a, b, v), o3 = cruz(V, u, v, a), o4 = cruz(V, u, v, b);
@@ -354,7 +354,7 @@
     sup.pts.forEach(function (p) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); });
     var lado = Math.max(Math.sqrt(sup.tri.length), 1);
     var cw = Math.max((maxX - minX) / lado, 1e-9), ch = Math.max((maxY - minY) / lado, 1e-9);
-    var celdas = {};
+    var celdas = Object.create(null);
     sup.tri.forEach(function (t, k) {
       var A = sup.pts[t[0]], B = sup.pts[t[1]], C = sup.pts[t[2]];
       var x0 = Math.floor((Math.min(A.x, B.x, C.x) - minX) / cw), x1 = Math.floor((Math.max(A.x, B.x, C.x) - minX) / cw);
@@ -424,7 +424,7 @@
   }
   // une los segmentos que comparten arista en polilíneas (abiertas o cerradas)
   function unir(segs) {
-    var porArista = {};
+    var porArista = Object.create(null);
     segs.forEach(function (s, i) { s.forEach(function (c) { (porArista[c.clave] = porArista[c.clave] || []).push(i); }); });
     var usado = new Array(segs.length), salida = [];
     function siguiente(clave, actual) {

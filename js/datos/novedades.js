@@ -11,6 +11,9 @@
  * la app), y sw.js lleva el mismo número en VERSION. De aquí salen el aviso "Novedades" de la app, la versión del APK y
  * del programa de escritorio y las notas de cada versión en GitHub (etiqueta v1.0.0).
  *
+ * Si el instalador de Mac de esa versión no se pudo armar, la entrada lleva mac: '1.4.0' (la última versión que sí tiene):
+ * la página y el README enlazan esa y avisan que es anterior.
+ *
  * Sin interfaz, sin internet.
  */
 (function (raiz, fabrica) {
@@ -21,6 +24,22 @@
   'use strict';
 
   var LISTA = [
+    {
+      version: '1.5.0', fecha: '2026-12-21', titulo: 'Memoria de cálculo en PDF y puntos del croquis',
+      cambios: [
+        'Cálculos: el botón "PDF" de cada resultado arma la memoria de cálculo (datos, resultado, tablas y croquis) para entregar o archivar.',
+        'Cálculos: el botón "Del croquis", junto a cada punto, deja elegirlo tocándolo en el croquis o en la libreta.',
+        'Los puntos que agregan Curvas, División, Poligonal y Sobre línea entran juntos: un solo "Deshacer" los quita todos.',
+        'En la PC, al bajar con la rueda o el touchpad, la página ya no regresa sola a Cálculos: se puede pasar a Exportar.',
+        '"Otras proyecciones" ocupa un solo renglón en la lista de Cálculos.',
+        'Transiciones suaves al abrir un cálculo, al cambiar de parte en el teléfono y al aparecer un resultado. Si el sistema pide menos movimiento, solo se desvanecen.',
+        'Libretas grandes: el Shapefile de más de 125 000 puntos y el DXF con líneas por código de más de 10 000 ya no fallan.',
+        'Abrir un DXF es mucho más rápido (150 000 puntos en 2 s) y cada punto queda con su número aunque estén más juntos que la letra.',
+        'Estación libre, Transformación y Nivelación abren al instante con libretas enormes.',
+        'Un GPX, KML o GeoJSON con miles de puntos sin nombre se abre al momento, sin quitarle su número a los que sí lo traen.',
+        'Arreglos de seguridad: textos con HTML en el KML, archivos hechos para trabar la app y puntos con nombres como "constructor".'
+      ]
+    },
     {
       version: '1.4.0', fecha: '2026-12-18', titulo: 'Abre Excel y Google Earth, y se reconecta sola',
       cambios: [

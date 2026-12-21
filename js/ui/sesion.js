@@ -63,7 +63,7 @@
   function limpiarIndice(ix) {
     if (!ix || typeof ix !== 'object' || !Array.isArray(ix.lista)) return null;
     var texto = function (v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; };
-    var vistos = {};
+    var vistos = Object.create(null);
     var lista = ix.lista.filter(function (t) {
       if (!t || typeof t.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(t.id) || vistos[t.id]) return false;
       return (vistos[t.id] = true);

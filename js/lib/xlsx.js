@@ -49,6 +49,7 @@
   }
 
   /* ---------- hoja ---------- */
+  var MAX_CELDA = 32767;
   function xml(s) {
     // quita caracteres de control que XML no permite y escapa los especiales
     return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
@@ -79,7 +80,9 @@
     function celda(v, ref, estilo) {
       if (v == null || v === '' || (typeof v === 'number' && !isFinite(v))) return '';
       if (typeof v === 'number') return '<c r="' + ref + '" s="' + estilo + '"><v>' + numero(v) + '</v></c>';
-      return '<c r="' + ref + '" t="inlineStr"' + (estilo ? ' s="' + estilo + '"' : '') + '><is><t xml:space="preserve">' + xml(v) + '</t></is></c>';
+      // Excel no acepta más de 32 767 letras en una celda (dice que el archivo está dañado); sin partir una letra doble
+      var t = String(v); if (t.length > MAX_CELDA) t = t.slice(0, MAX_CELDA).replace(/[\uD800-\uDBFF]$/, '');
+      return '<c r="' + ref + '" t="inlineStr"' + (estilo ? ' s="' + estilo + '"' : '') + '><is><t xml:space="preserve">' + xml(t) + '</t></is></c>';
     }
     var renglones = [];
     renglones.push('<row r="1">' + enc.map(function (t, i) { return celda(String(t), columna(i) + '1', 1); }).join('') + '</row>');

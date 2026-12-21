@@ -104,7 +104,7 @@
     if (cs) nombreSistema = [cs.a.name, cs.a.epsgCode ? 'EPSG ' + cs.a.epsgCode : '', cs.a.horizontalDatum].filter(Boolean).join(' · ');
 
     /* puntos */
-    var porNombre = {};
+    var porNombre = Object.create(null);
     var cg = todos(raizL, 'CgPoints').length ? todos(raizL, 'CgPoint') : [];
     cg.forEach(function (c) {
       var w = palabras(c.t);

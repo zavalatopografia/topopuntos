@@ -52,7 +52,7 @@
   /* ---------- Leica GSI ---------- */
   var RE_PALABRA = /^(\d{2})([\d.]{3})([\d.])([+-])(\S+)$/;
   function palabras(linea) {
-    var w = {};
+    var w = Object.create(null);
     linea.trim().replace(/^\*/, '').split(/\s+/).forEach(function (x) {
       var m = RE_PALABRA.exec(x);
       if (m && !w[m[1]]) w[m[1]] = { u: m[3], signo: m[4] === '-' ? -1 : 1, dato: m[5] };
@@ -259,7 +259,7 @@
 
   /* ---------- Topcon GTS-7 ---------- */
   function esTopcon(lineas) {
-    var tipos = {};
+    var tipos = Object.create(null);
     lineas.forEach(function (l) { var m = /^([A-Z][A-Z0-9_-]*)\s/.exec(l.trim() + ' '); if (m) tipos[m[1]] = 1; });
     return (tipos.STN || /^GTS-/i.test(lineas[0] || '')) && (tipos.SD || tipos.HD) && (tipos.SS || tipos.FS || tipos.BS);
   }

@@ -258,6 +258,8 @@
     if (el && window.Movil) window.Movil.mostrar(el);   // en el teléfono, ir a la parte de la app donde está
     if (el) el.scrollIntoView({ block: 'center', behavior: 'auto' });
     acomodar();
+    // otra vez cuando termina de entrar lo que se abrió (js/ui/movimiento.js lo desliza unos píxeles)
+    setTimeout(function () { if (paso === n) acomodar(); }, 280);
     var sig = tarjeta.querySelector('[data-tut="sig"]');
     if (sig) sig.focus({ preventScroll: true });
   }

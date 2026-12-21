@@ -20,6 +20,10 @@
 })(typeof self !== 'undefined' ? self : this, function (P, CU, RA, PDF) {
   'use strict';
 
+  // menor y mayor de una lista (Math.min.apply truena con listas de más de ~120 000 datos)
+  function menor(a) { var m = Infinity; for (var i = 0; i < a.length; i++) m = Math.min(m, a[i]); return m; }
+  function mayor(a) { var m = -Infinity; for (var i = 0; i < a.length; i++) m = Math.max(m, a[i]); return m; }
+
   var PT = 72 / 25.4;                 // puntos por milímetro
   var ALTO_LETRA = 0.72;              // altura de mayúscula / tamaño de letra (Helvetica)
   // colores (identidad discreta: azul marino, gris azulado; el naranja solo en el ▲ del pie)
@@ -82,7 +86,7 @@
     var predio = (d.predio || []).filter(function (p) { return p && isFinite(p.n) && isFinite(p.e); });
     var cuadro = predio.length >= 3 ? CU.cuadroConstruccion(predio) : null;
     var todos = pts.concat(predio);
-    lineas.forEach(function (l) { todos = todos.concat(l.v); });
+    lineas.forEach(function (l) { l.v.forEach(function (q) { todos.push(q); }); }); // concat en cada línea copiaba todo otra vez
     var ext = P.extension(todos);
     if (!ext) throw new Error('No hay puntos para dibujar el plano.');
     var auto = P.escalaParaCaber(ext.maxE - ext.minE, ext.maxN - ext.minN, area.ancho - 2 * pad, area.alto - 2 * pad);
@@ -147,7 +151,7 @@
           var txts = [];
           if (ver.rumbos) txts.push(RA.formatearRumbo(f.rumbo));
           if (ver.distancias) txts.push(f.distancia.toFixed(3));
-          var ancho = Math.max.apply(null, txts.map(function (s) { return anchoMm(s, 'Courier', 1.6); }));
+          var ancho = mayor(txts.map(function (s) { return anchoMm(s, 'Courier', 1.6); }));
           var alto = txts.length * 2.4, sep = 1.4 + ancho / 2 * Math.abs(o.nx) + alto / 2 * Math.abs(o.ny);
           var x = o.x + o.nx * sep, y = o.y + o.ny * sep - alto / 2 + 1.8;
           txts.forEach(function (s, k) { T(x, y + k * 2.4, s, { tam: 1.6, fuente: 'Courier', alinear: 'centro', color: GRIS, capa: 'COTAS' }); });
@@ -156,7 +160,7 @@
     }
 
     // puntos (y vértices del predio que no están en la libreta)
-    var nombres = {};
+    var nombres = Object.create(null);
     pts.forEach(function (p) { nombres[String(p.p)] = 1; });
     var dibujar = pts.map(function (p) { return { nombre: String(p.p), n: p.n, e: p.e, z: p.z, d: p.d }; })
       .concat(predio.filter(function (v) { return !nombres[String(v.nombre)]; }).map(function (v) { return { nombre: String(v.nombre), n: v.n, e: v.e }; }));

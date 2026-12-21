@@ -30,10 +30,10 @@
     var ini = mayus(opciones.inicio || PREDETERMINADOS.inicio);
     var fin = mayus(opciones.fin || PREDETERMINADOS.fin);
     var cie = mayus(opciones.cierre || PREDETERMINADOS.cierre);
-    var sinUnir = {};
+    var sinUnir = Object.create(null);
     (opciones.sinUnir || []).forEach(function (c) { sinUnir[mayus(c)] = true; });
 
-    var activas = {}, hechas = [], cuenta = {}, orden = [];
+    var activas = Object.create(null), hechas = [], cuenta = Object.create(null), orden = [];
     function cerrar(codigo) {
       var l = activas[codigo];
       if (l && l.indices.length >= 2) hechas.push(l);

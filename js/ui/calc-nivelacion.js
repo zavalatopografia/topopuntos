@@ -50,11 +50,7 @@
       var ultimo = null;
 
       /* ---------- bancos tomados de la libreta (solo puntos con elevación) ---------- */
-      function opcionesBanco(sel) {
-        return '<option value="">Escribir la elevación</option>' + U.puntos().filter(function (p) { return Number.isFinite(p.z); }).map(function (p) {
-          var v = esc(p.p); return '<option value="' + v + '"' + (String(p.p) === sel ? ' selected' : '') + '>' + v + (p.d ? ' · ' + esc(p.d) : '') + '</option>';
-        }).join('');
-      }
+      function opcionesBanco(sel) { return U.opcionesPorNombre(sel, { primera: 'Escribir la elevación', conZ: true }); }
       function llenarBancos() {
         $('#nvSalidaSel').innerHTML = opcionesBanco($('#nvSalidaSel').value);
         $('#nvLlegadaSel').innerHTML = opcionesBanco($('#nvLlegadaSel').value);
@@ -218,16 +214,16 @@
       // Los bancos no se tocan. Se puede deshacer desde el aviso.
       function ponerEnLibreta() {
         if (!ultimo) return;
-        var z = {}, ultimaFila = ultimo.filas.length - 1;
+        var z = Object.create(null), ultimaFila = ultimo.filas.length - 1;
         ultimo.filas.forEach(function (f, k) {
           if (k === 0 || (k === ultimaFila && ultimo.compensada)) return; // bancos conocidos
           // a la nanésima de metro: quita el residuo de las sumas (523.4140000000001) sin perder nada medible
           z[f.punto] = Math.round(f.cotaCompensada * 1e9) / 1e9;
         });
-        var cuantos = U.puntos().filter(function (p) { return z.hasOwnProperty(String(p.p)); }).length;
+        var cuantos = U.puntos().filter(function (p) { return Object.prototype.hasOwnProperty.call(z, String(p.p)); }).length;
         if (!cuantos) { U.aviso('Ningún punto del registro está en la libreta con el mismo número.'); return; }
         window.Bajada.transformarPuntos(function (p) {
-          return z.hasOwnProperty(String(p.p)) ? { n: p.n, e: p.e, z: z[String(p.p)] } : { n: p.n, e: p.e };
+          return Object.prototype.hasOwnProperty.call(z, String(p.p)) ? { n: p.n, e: p.e, z: z[String(p.p)] } : { n: p.n, e: p.e };
         }, 'Elevación nivelada puesta en ' + cuantos + (cuantos === 1 ? ' punto' : ' puntos') + ' de la libreta');
       }
 

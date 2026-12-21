@@ -96,7 +96,7 @@
     if ((vertices[0].radio > 0) || (vertices[m - 1].radio > 0)) throw new Error('La curva va en un PI intermedio, no en el primero ni en el último punto del eje.');
 
     // curvas en los PI
-    var curvas = [], porPi = {};
+    var curvas = [], porPi = Object.create(null);
     for (var i = 1; i < m - 1; i++) {
       var v = vertices[i];
       if (!(v.radio > 0)) { if (v.radio != null && v.radio !== 0 && !(v.radio > 0)) throw new Error('El radio de la curva en el PI ' + nombre(i) + ' debe ser mayor que cero.'); continue; }

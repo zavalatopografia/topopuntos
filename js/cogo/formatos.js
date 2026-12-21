@@ -62,7 +62,9 @@
     var marcas = puntos.map(function (p, i) {
       var desc = (p.d ? p.d + ' · ' : '') + 'N ' + fmt(p.n, p, 'n') + ' · E ' + fmt(p.e, p, 'e') + (Number.isFinite(p.z) ? ' · Elev. ' + fmt(p.z, p, 'z') : '') +
         ' · zona ' + op.zona + op.hemisferio;
-      return '      <Placemark><name>' + xml(p.p) + '</name><description>' + xml(desc) + '</description>' +
+      // Google Earth muestra la descripción como HTML: se escapa dos veces para que un texto como <img onerror=…> salga
+      // como texto y no se ejecute en el globo (el nombre lo muestra como texto)
+      return '      <Placemark><name>' + xml(p.p) + '</name><description>' + xml(xml(desc)) + '</description>' +
         '<styleUrl>#punto</styleUrl><Point><coordinates>' + coord(i) + '</coordinates></Point></Placemark>';
     });
     var lineas = (op.lineas || []).filter(function (l) { return l.indices && l.indices.length >= 2; }).map(function (l) {
@@ -188,7 +190,7 @@
     var k = op.metrosPorUnidad > 0 ? op.metrosPorUnidad : 1;
     var L = function (v) { return num(v / k); };
     var NE = function (p) { return L(p.n) + ' ' + L(p.e); };
-    var vistos = {}, repetidos = [], porNombre = {};
+    var vistos = Object.create(null), repetidos = [], porNombre = Object.create(null);
     var cg = puntos.map(function (p) {
       if (!Number.isFinite(p.n) || !Number.isFinite(p.e)) throw new Error('Al punto ' + p.p + ' le faltan coordenadas.');
       var nombre = String(p.p);

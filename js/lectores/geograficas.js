@@ -191,8 +191,12 @@
     // sin elevación real: Google Earth escribe 0 a todo lo que va pegado al terreno
     var conAltura = r.puntos.some(function (p) { return p.z; }) || r.lineas.some(function (l) { return l.v.some(function (q) { return q.z; }); });
     function z(v) { return conAltura && v != null ? v : null; }
-    var nota = [], pts = [], usados = {};
-    function nombreLibre() { var k = 1; while (usados[String(k)]) k++; return String(k); }
+    var nota = [], pts = [], usados = Object.create(null), delArchivo = Object.create(null);
+    // los nombres que trae el archivo se apartan primero: un punto sin nombre que llegue antes no le gana el "3" al que se llama así
+    r.puntos.forEach(function (p) { if (p.p) delArchivo[p.p] = true; });
+    // el siguiente número libre; solo avanza (los nombres usados nunca se liberan), así no se cuenta desde 1 cada vez
+    var libre = 1;
+    function nombreLibre() { while (usados[String(libre)] || delArchivo[String(libre)]) libre++; return String(libre); }
     r.puntos.forEach(function (p) {
       var u = utmDe(p.lat, p.lon, zona), nombre = p.p && !usados[p.p] ? p.p : nombreLibre();
       usados[nombre] = true;
@@ -202,7 +206,7 @@
       return { capa: l.capa || 'LINEAS', cerrada: l.cerrada, v: l.v.map(function (q) { var u = utmDe(q.lat, q.lon, zona); return { n: u.n, e: u.e, z: z(q.z), geo: [q.lat, q.lon, zona] }; }) };
     });
     if (!pts.length) {   // un predio dibujado: sus vértices, sin repetir (a menos de 1 mm)
-      var vistos = {};
+      var vistos = Object.create(null);
       lineas.forEach(function (l) {
         l.v.forEach(function (q) {
           var k = Math.round(q.e * 1000) + ',' + Math.round(q.n * 1000);

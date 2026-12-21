@@ -157,12 +157,7 @@
             '\nLC\t' + c.lc.toFixed(3) + '\nCL\t' + c.cl.toFixed(3) + '\nE\t' + c.externa.toFixed(3) + '\nM\t' + c.ordenadaMedia.toFixed(3));
         });
         if (conCoord) $('#cvAgregar').addEventListener('click', function () {
-          var n = 0;
-          c.tabla.forEach(function (f) {
-            var desc = f.nombre || 'CURVA ' + cad(f.cad);
-            if (U.agregarALibreta({ p: U.siguienteNumero(), n: f.n, e: f.e, z: null, d: desc })) n++;
-          });
-          U.aviso(n + ' puntos de la curva agregados a la libreta');
+          U.agregarVarios(c.tabla.map(function (f) { return { n: f.n, e: f.e, z: null, d: f.nombre || 'CURVA ' + cad(f.cad) }; }));
         });
       }
 

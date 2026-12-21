@@ -294,7 +294,7 @@
         try { r = C.poligonal.poligonalLigada(datos); } catch (e) { caja.innerHTML = U.nota(esc(e.message), true); return; }
         var nV = r.vertices.length;
         // los puntos conocidos no se vuelven a agregar a la libreta
-        var conocidos = {}; conocidos[r.vertices[0].nombre] = true;
+        var conocidos = Object.create(null); conocidos[r.vertices[0].nombre] = true;
         if (t === 'ligada') conocidos[r.vertices[nV - 1].nombre] = true;
         ultimo = { r: r, conocidos: conocidos };
 
@@ -413,12 +413,12 @@
         if (malosA.length || malosD.length) avisos.push({ t: 'Residuos mayores a 3 veces la precisión del aparato en ' + esc(malosA.concat(malosD).join(', ')) + ': revisa esas medidas.', error: true });
         if (m.s0 != null && m.s0 > 2.5) avisos.push({ t: 'Las medidas salieron unas ' + m.s0.toFixed(1) + ' veces peor de lo que da el aparato según la precisión escrita (error medio de peso unitario). Revisa las medidas o la precisión.', error: true });
         var n = m.vertices.length, nl = m.lados.length;
-        var porEst = {}; m.residuosAngulos.forEach(function (x) { porEst[x.estacion] = x.v; });
+        var porEst = Object.create(null); m.residuosAngulos.forEach(function (x) { porEst[x.estacion] = x.v; });
         var filas = [];
         for (var k = 0; k < n; k++) {
           var v = m.vertices[k], l = k < nl ? m.lados[k] : null, rd = k < nl ? m.residuosDistancias[k] : null, est = datos.estaciones[k];
           var pv = l ? m.vertices[(k + 1) % n] : null;
-          filas.push({ est: v.nombre, ang: porEst.hasOwnProperty(v.nombre) ? est.angulo : null, va: porEst.hasOwnProperty(v.nombre) ? porEst[v.nombre] : null,
+          filas.push({ est: v.nombre, ang: Object.prototype.hasOwnProperty.call(porEst, v.nombre) ? est.angulo : null, va: Object.prototype.hasOwnProperty.call(porEst, v.nombre) ? porEst[v.nombre] : null,
             pv: pv, dist: l ? est.distancia : null, vd: rd ? rd.v : null, az: l ? l.azimut : null, dAj: l ? l.distancia : null });
         }
         var mm = function (x) { return x == null ? '' : (x * 1000).toFixed(1); };
@@ -476,12 +476,12 @@
 
       function agregarVertices() {
         if (!ultimo) return;
-        var existentes = {}; U.puntos().forEach(function (p) { existentes[String(p.p)] = true; });
+        var existentes = Object.create(null); U.puntos().forEach(function (p) { existentes[String(p.p)] = true; });
         var nuevos = ultimo.r.vertices.filter(function (v) { return !existentes[v.nombre] && !ultimo.conocidos[v.nombre]; });
         var repetidos = ultimo.r.vertices.filter(function (v) { return existentes[v.nombre] && !ultimo.conocidos[v.nombre]; }).length;
         if (!nuevos.length) { U.aviso('Todos los vértices ya existen en la libreta con ese número.'); return; }
-        nuevos.forEach(function (v) { window.Bajada.agregar({ p: v.nombre, n: v.n, e: v.e, z: null, d: 'POLIGONAL' }); });
-        U.aviso(nuevos.length + ' vértices agregados a la libreta' + (repetidos ? ' (' + repetidos + ' ya existían y no se tocaron)' : ''));
+        U.agregarVarios(nuevos.map(function (v) { return { p: v.nombre, n: v.n, e: v.e, z: null, d: 'POLIGONAL' }; }),
+          nuevos.length + ' vértices agregados a la libreta' + (repetidos ? ' (' + repetidos + ' ya existían y no se tocaron)' : ''));
       }
 
       /* ---------- eventos ---------- */

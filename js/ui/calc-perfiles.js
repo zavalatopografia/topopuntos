@@ -3,6 +3,10 @@
  * sección tipo con bombeo y taludes, áreas de corte y terraplén, volúmenes y curva masa; DXF con todo dibujado. */
 (function () {
   'use strict';
+
+  // menor y mayor de una lista (Math.min.apply truena con listas de más de ~120 000 datos)
+  function menor(a) { var m = Infinity; for (var i = 0; i < a.length; i++) m = Math.min(m, a[i]); return m; }
+  function mayor(a) { var m = -Infinity; for (var i = 0; i < a.length; i++) m = Math.max(m, a[i]); return m; }
   var U = window.CalcUI, C = window.COGO;
   var $ = U.$, f3 = U.f3, esc = U.esc;
   var CLAVE = 'bajada-perfiles';
@@ -113,7 +117,7 @@
 
       // "5  80  40": PI, radio y espiral; el PI debe ser un punto intermedio del eje
       function leerCurvas(texto, nombres) {
-        var curvas = {}, error = null;
+        var curvas = Object.create(null), error = null;
         String(texto || '').split(/\n/).some(function (renglon, i) {
           var t = renglon.trim();
           if (!t) return false;
@@ -134,8 +138,8 @@
         var W = 720, H = 260, pad = 26, linea = [];
         eje.tramos.forEach(function (t, i) { if (!i) linea.push(t.a); linea.push(t.b); });
         var todo = linea.concat(pis);
-        var minN = Math.min.apply(null, todo.map(function (p) { return p.n; })), maxN = Math.max.apply(null, todo.map(function (p) { return p.n; }));
-        var minE = Math.min.apply(null, todo.map(function (p) { return p.e; })), maxE = Math.max.apply(null, todo.map(function (p) { return p.e; }));
+        var minN = menor(todo.map(function (p) { return p.n; })), maxN = mayor(todo.map(function (p) { return p.n; }));
+        var minE = menor(todo.map(function (p) { return p.e; })), maxE = mayor(todo.map(function (p) { return p.e; }));
         var k = Math.min((W - 2 * pad) / Math.max(maxE - minE, 1e-6), (H - 2 * pad) / Math.max(maxN - minN, 1e-6));
         var ox = (W - (maxE - minE) * k) / 2, oy = (H - (maxN - minN) * k) / 2;
         var P = function (p) { return (ox + (p.e - minE) * k).toFixed(1) + ' ' + (oy + (maxN - p.n) * k).toFixed(1); };
@@ -179,7 +183,7 @@
       function calcular() {
         guardar();
         actual = null;
-        var caja = $('#pfRes'), leido = $('#pfLeido'), pts = U.puntos(), porNombre = {};
+        var caja = $('#pfRes'), leido = $('#pfLeido'), pts = U.puntos(), porNombre = Object.create(null);
         opciones();
         var xa = ejeDelArchivo();
         document.querySelectorAll('#panel-perfiles .pf-lib').forEach(function (el) { el.hidden = !!xa; });
@@ -296,7 +300,7 @@
           for (var i = 0; i <= n; i++) { var c = c0 + (c1 - c0) * i / n, z = ras.z(c); if (z != null) { rp.push({ cad: c, z: z }); zs.push(z); } }
         }
         if (!zs.length) return U.nota('El eje no pasa por la superficie.', true);
-        var zmin = Math.min.apply(null, zs), zmax = Math.max.apply(null, zs), dz = Math.max(zmax - zmin, 0.5);
+        var zmin = menor(zs), zmax = mayor(zs), dz = Math.max(zmax - zmin, 0.5);
         var X = function (c) { return pad + (c - pf.inicio) / Math.max(pf.fin - pf.inicio, 1e-9) * (W - 2 * pad); };
         var Y = function (z) { return H - pad + 8 - (z - zmin) / dz * (H - 2 * pad); };
         var camino = function (lista) {
@@ -326,8 +330,8 @@
         if (!caja || !s) return;
         if (s.terreno.length < 2) { caja.innerHTML = U.nota('La sección ' + cad(s.cad) + ' queda fuera de la superficie.', true); return; }
         var W = 720, H = 220, pad = 26, todo = s.terreno.concat(s.proyecto || [], s.corona || []);
-        var dmin = Math.min.apply(null, todo.map(function (q) { return q.d; })), dmax = Math.max.apply(null, todo.map(function (q) { return q.d; }));
-        var zmin = Math.min.apply(null, todo.map(function (q) { return q.z; })), zmax = Math.max.apply(null, todo.map(function (q) { return q.z; }));
+        var dmin = menor(todo.map(function (q) { return q.d; })), dmax = mayor(todo.map(function (q) { return q.d; }));
+        var zmin = menor(todo.map(function (q) { return q.z; })), zmax = mayor(todo.map(function (q) { return q.z; }));
         // horizontal: todo el ancho; vertical: hasta 5 veces más para que se lean cortes chicos
         var kx = Math.min((W - 2 * pad) / Math.max(dmax - dmin, 1e-6), (H - 2 * pad) / Math.max(zmax - zmin, 1e-6));
         var kz = Math.min(kx * 5, (H - 2 * pad) / Math.max(zmax - zmin, 1e-6)), ex = Math.round(kz / kx * 10) / 10;

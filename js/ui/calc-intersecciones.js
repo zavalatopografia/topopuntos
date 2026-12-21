@@ -27,7 +27,7 @@
           '<div class="setup wide"><label><span id="ixBlab"></span><input id="ixBval" autocomplete="off"></label></div></div>' +
       '</div>' +
       '<div id="ixRes" aria-live="polite"></div>' +
-      '<fieldset class="calc-wide" id="ixAdd" hidden><legend>Agregar a la libreta</legend>' +
+      '<fieldset class="calc-wide" id="ixAdd" data-fuera-del-reporte hidden><legend>Agregar a la libreta</legend>' +
         '<div class="setup"><label>Número de punto<input id="ixNum" inputmode="numeric"></label>' +
         '<label>Descripción<input id="ixDesc" placeholder="Ej. ESQ, MOJONERA"></label></div>' +
         '<p class="hint" style="margin-top:8px">Usa el botón "Agregar" de la solución que corresponda.</p>' +

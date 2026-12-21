@@ -28,6 +28,11 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  // menor y mayor de una lista (Math.min.apply truena con listas de más de ~120 000 datos)
+  function menor(a) { var m = Infinity; for (var i = 0; i < a.length; i++) m = Math.min(m, a[i]); return m; }
+  function mayor(a) { var m = -Infinity; for (var i = 0; i < a.length; i++) m = Math.max(m, a[i]); return m; }
+  function aplanar(partes) { var r = []; partes.forEach(function (pa) { pa.forEach(function (p) { r.push(p); }); }); return r; }
+
   var SIN_DATO = -1e39;   // M "sin dato": cualquier número menor que -10^38
 
   function utf8(s) {
@@ -52,12 +57,12 @@
   }
 
   function caja(xs, ys) {
-    return [Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys)];
+    return [menor(xs), menor(ys), mayor(xs), mayor(ys)];
   }
 
   /** Contenido de una figura (sin el encabezado del registro). */
   function figura(tipo, partes) {
-    var pts = [].concat.apply([], partes), conZ = tipo === 11 || tipo === 13 || tipo === 15;
+    var pts = aplanar(partes), conZ = tipo === 11 || tipo === 13 || tipo === 15;
     if (tipo === 1 || tipo === 11) {
       var b = Bytes(tipo === 1 ? 20 : 36), q = pts[0];
       b.le(tipo); b.dbl(q.x); b.dbl(q.y);
@@ -71,7 +76,7 @@
     pts.forEach(function (p) { w.dbl(p.x); w.dbl(p.y); });
     if (conZ) {
       var zs = pts.map(function (p) { return p.z; });
-      w.dbl(Math.min.apply(null, zs)); w.dbl(Math.max.apply(null, zs)); zs.forEach(w.dbl);
+      w.dbl(menor(zs)); w.dbl(mayor(zs)); zs.forEach(w.dbl);
       w.dbl(SIN_DATO); w.dbl(SIN_DATO); pts.forEach(function () { w.dbl(SIN_DATO); });
     }
     return w.bytes;
@@ -81,14 +86,14 @@
   function shpShx(tipo, figuras) {
     var contenidos = figuras.map(function (f) { return figura(tipo, f.partes); });
     var largoShp = 100 + contenidos.reduce(function (s, c) { return s + 8 + c.length; }, 0), largoShx = 100 + 8 * figuras.length;
-    var todos = [].concat.apply([], figuras.map(function (f) { return [].concat.apply([], f.partes); }));
+    var todos = []; figuras.forEach(function (f) { f.partes.forEach(function (pa) { pa.forEach(function (p) { todos.push(p); }); }); });
     var cj = caja(todos.map(function (p) { return p.x; }), todos.map(function (p) { return p.y; }));
     var zs = todos.map(function (p) { return p.z; }), conZ = tipo === 11 || tipo === 13 || tipo === 15;
     function encabezado(b, largo) {
       b.be(9994); for (var i = 0; i < 5; i++) b.be(0);
       b.be(largo / 2); b.le(1000); b.le(tipo);
       cj.forEach(b.dbl);
-      b.dbl(conZ ? Math.min.apply(null, zs) : 0); b.dbl(conZ ? Math.max.apply(null, zs) : 0); b.dbl(0); b.dbl(0);
+      b.dbl(conZ ? menor(zs) : 0); b.dbl(conZ ? mayor(zs) : 0); b.dbl(0); b.dbl(0);
     }
     var shp = Bytes(largoShp), shx = Bytes(largoShx);
     encabezado(shp, largoShp); encabezado(shx, largoShx);
